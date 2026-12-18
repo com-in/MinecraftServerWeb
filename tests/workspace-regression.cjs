@@ -95,7 +95,7 @@ async function main(){
         const sha256=value=>crypto.createHash('sha256').update(value).digest('hex');
         const originalWarn=console.warn;let middleware;
         try {console.warn=()=>{};middleware=compile('middleware/auth.js',{'../models/db':isolated.exports,'./keys':{loadOrCreate:()=> 'isolated-fixture-signing-key'}});}finally{console.warn=originalWarn;}
-        const overrides={'../models/db':isolated.exports,'../middleware/auth':middleware,'../models/mailer':{},'../middleware/security':{sha256},'../middleware/altcha':{altchaMiddleware:(req,res,next)=>next()}};
+        const overrides={'../models/tasks':require('../models/tasks'),'../models/db':isolated.exports,'../middleware/auth':middleware,'../models/mailer':{},'../middleware/security':{sha256},'../middleware/altcha':{altchaMiddleware:(req,res,next)=>next()}};
         const keys=compile('middleware/game-key.js',{'../models/db':isolated.exports,'./security':require('../middleware/security')});
         overrides['../middleware/game-key']=keys;
         delete process.env.GAME_API_KEY;

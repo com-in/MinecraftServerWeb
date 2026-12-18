@@ -1,5 +1,5 @@
 name: WebBind
-version: 1.4
+version: 1.5
 main: com.ctmc.verify.CTMCVerify
 api-version: 1.21
 description: GCMC 网站游戏账号绑定验证插件

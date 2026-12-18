@@ -15,7 +15,7 @@ export function initSmoothScroll() {
 }
 
 export function initScrollReveal() {
-    const elements = document.querySelectorAll('.hero-content, .feature-card, .status-card, .download-card');
+    const elements = document.querySelectorAll('.feature-card, .status-card, .download-card');
     if (!elements.length || !('IntersectionObserver' in window) || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const observer = new IntersectionObserver(entries => {
         entries.forEach(entry => {
@@ -27,6 +27,7 @@ export function initScrollReveal() {
         });
     }, { threshold: 0.1 });
     elements.forEach(el => {
+        if (el.getBoundingClientRect().top <= window.innerHeight) return;
         el.style.opacity = '0';
         el.style.transform = 'translateY(20px)';
         el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';

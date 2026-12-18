@@ -1,0 +1,12 @@
+# Set SITE_HOST to your public domain. Serve only the app, never the repository.
+{
+    servers {
+        protocols h1 h2 h3
+    }
+}
+
+{$SITE_HOST} {
+    @versioned path /assets/*
+    header @versioned Vary "Accept-Encoding"
+    reverse_proxy 127.0.0.1:3000
+}

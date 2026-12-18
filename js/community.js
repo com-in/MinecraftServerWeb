@@ -13,7 +13,7 @@ const projectLink=url=>{try{const u=new URL(url);return u.protocol==='https:'&&[
 const loading=el=>{el.innerHTML='<div class="community-empty" role="status">正在加载…</div>';el.setAttribute('aria-busy','true');};
 const empty=(el,message)=>{el.innerHTML=`<div class="community-empty">${escape(message)}</div>`;};
 
-export function initCommunity({staff=false,navigate}){
+export function initCommunity({staff=false,navigate,summary,badge}){
     const prefix=staff?'staff':'player', pages=new Map(), loaders=new Map();
     let catalogMode='browse', catalogItems=new Map(), searchPage=1, selectedProject=null, requestRecords=new Map(), reviewId=null, activeTicket=null;
     const generations=new Map();
@@ -38,25 +38,16 @@ export function initCommunity({staff=false,navigate}){
             loaders.get(name)?.((pages.get(name)||1)+(button.dataset.direction==='next'?1:-1));
         });
     });
-    function badge(id,count){const el=$(id);if(el){el.hidden=!count;el.textContent=String(count);}}
-    async function summary(){
-        try{
-            const data=await api('/summary');
-            if(staff){badge('staff-request-badge',data.queue?.requests||0);badge('staff-ticket-badge',data.queue?.tickets||0);$('staff-community-summary').innerHTML=`<button type="button" data-go-community="requests"><span>待审核申请</span><strong>${data.queue?.requests||0}</strong></button><button type="button" data-go-community="tickets"><span>待处理工单</span><strong>${data.queue?.tickets||0}</strong></button>`;}
-            else {badge('player-unread-badge',data.unread);$('player-community-summary').innerHTML=`<button type="button" data-go-community="requests"><span>处理中申请</span><strong>${data.pending}</strong></button><button type="button" data-go-community="tickets"><span>未结束工单</span><strong>${data.tickets}</strong></button><button type="button" data-go-community="notifications"><span>未读消息</span><strong>${data.unread}</strong></button><button type="button" data-go-community="catalog"><span>收藏的项目</span><strong>${data.favorites}</strong></button>`;}
-        }catch{/* Page-level requests show detailed errors; counters must not interrupt navigation. */}
-    }
-    document.addEventListener('click',event=>{const link=event.target.closest('[data-go-community]');if(link)navigate(link.dataset.goCommunity);});
     document.querySelectorAll('[data-hide-form]').forEach(button=>button.addEventListener('click',()=>{button.closest('form').hidden=true;}));
-    let lastSummary=0;
-    window.addEventListener('focus',()=>{if(Date.now()-lastSummary>60000){lastSummary=Date.now();summary();}});
-
+    let searchController;
     async function loadCatalog(page=1){
         const el=$('catalog-results');
         const form=$('catalog-search');
         const params=new URLSearchParams(new FormData(form));params.set('page',String(page));
         const mode=catalogMode;
-        const data=await loadSafely('catalog',el,()=>api(mode==='favorites'?'/favorites?page='+page:'/catalog?'+params));
+        searchController?.abort();
+        searchController = new AbortController();
+        const data=await loadSafely('catalog',el,()=>api(mode==='favorites'?'/favorites?page='+page:'/catalog?'+params,{signal:searchController.signal}));
         if(!data)return;
         searchPage=page;catalogItems=new Map();
         const items=data.items||[];
@@ -198,5 +189,5 @@ export function initCommunity({staff=false,navigate}){
         loaders.set('notifications',loadNotifications);
     }
     const sectionLoaders={catalog:loadCatalog,requests:loadRequests,tickets:loadTickets,notifications:loadNotifications};
-    return {load(section){summary();return sectionLoaders[section]?.(1);},summary,openTicket};
+    return {load(section){return sectionLoaders[section]?.(1);},summary,openTicket};
 }

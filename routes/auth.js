@@ -1,5 +1,5 @@
 const express = require('express');
-const bcrypt = require('bcryptjs');
+const tasks = require('../models/tasks');
 const crypto = require('crypto');
 const { authenticator } = require('@otplib/preset-default');
 const QRCode = require('qrcode');
@@ -15,6 +15,12 @@ const { altchaMiddleware } = require('../middleware/altcha');
 
 const router = express.Router();
 
+function accountChanged(user) {
+    const latest = stmts.findByIdFull(user.id);
+    return !latest || ['password_hash','status','totp_secret','totp_enabled','role','email']
+        .some(key => latest[key] !== user[key]);
+}
+
 function getIp(req) { return getClientIp(req); }
 function getUa(req) { return req.headers['user-agent'] || ''; }
 
@@ -24,7 +30,7 @@ function logActivity(userId, action, detail, req) {
 }
 
 // ===== 注册 =====
-router.post('/register', altchaMiddleware, async (req, res) => {
+router.post('/register', altchaMiddleware, tasks.route(async (req, res) => {
     const { username, email, password, nickname } = req.body;
 
     if (!username || !email || !password) {
@@ -50,7 +56,8 @@ router.post('/register', altchaMiddleware, async (req, res) => {
         return res.status(409).json({ error: '邮箱已被注册' });
     }
 
-    const passwordHash = bcrypt.hashSync(password, 10);
+    const passwordHash = await tasks.hash(password);
+    if (stmts.findByUsername(username) || stmts.findByEmail(email)) return res.status(409).json({error:'用户名或邮箱已被注册'});
     const userId = stmts.insert(username, email, passwordHash, nickname || '', 'user');
 
     // 发送邮箱验证码
@@ -67,7 +74,7 @@ router.post('/register', altchaMiddleware, async (req, res) => {
         mailSent,
         userId
     });
-});
+}));
 
 function trySendVerification(email, code, username) {
     return sendVerification({ to: email, code, username });
@@ -106,7 +113,7 @@ router.post('/verify-email', authRequired, (req, res) => {
 });
 
 // ===== 登录 =====
-router.post('/login', altchaMiddleware, (req, res) => {
+router.post('/login', altchaMiddleware, tasks.route(async (req, res) => {
     const { username, password, rememberMe } = req.body;
     const ip = getIp(req);
     const ua = getUa(req);
@@ -129,9 +136,12 @@ router.post('/login', altchaMiddleware, (req, res) => {
         return res.status(403).json({ error: '账号已被封禁', ban_reason: user.ban_reason || '未提供原因' });
     }
 
-    if (!bcrypt.compareSync(password, user.password_hash)) {
+    if (!await tasks.compare(password, user.password_hash)) {
         logStmts.addLoginLog(user.id, ip, ua, false, '密码错误');
         return res.status(401).json({ error: '用户名或密码错误' });
+    }
+    if (accountChanged(user)) {
+        return res.status(409).json({error:'账号状态已变化，请重试'});
     }
 
     // 2FA 检查
@@ -146,13 +156,15 @@ router.post('/login', altchaMiddleware, (req, res) => {
     }
 
     // 正常登录成功
-    stmts.unlockAccount(user.id);
     const token = generateToken(user, !!rememberMe);
-    sessionStmts.createSession(user.id, hashToken(token),
-        rememberMe ? new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
-        ua, ip);
-    logStmts.addLoginLog(user.id, ip, ua, true, '登录成功');
-    logActivity(user.id, 'login', '登录成功', req);
+    communityStmts.atomic(() => {
+        stmts.unlockAccount(user.id);
+        sessionStmts.createSession(user.id, hashToken(token),
+            rememberMe ? new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+            ua, ip);
+        logStmts.addLoginLog(user.id, ip, ua, true, '登录成功');
+        logActivity(user.id, 'login', '登录成功', req);
+    });
 
     res.json({
         message: '登录成功',
@@ -164,7 +176,7 @@ router.post('/login', altchaMiddleware, (req, res) => {
             avatar_url: user.avatar_url || '', createdAt: user.created_at
         }
     });
-});
+}));
 
 // ===== 2FA - 初始化设置 =====
 router.get('/2fa/setup', authRequired, (req, res) => {
@@ -201,15 +213,18 @@ router.post('/2fa/enable', authRequired, (req, res) => {
 });
 
 // ===== 2FA - 禁用 =====
-router.post('/2fa/disable', authRequired, (req, res) => {
+router.post('/2fa/disable', authRequired, tasks.route(async (req, res) => {
     const { password, code } = req.body;
     if (!password) return res.status(400).json({ error: '请输入密码' });
 
     const user = stmts.findByIdFull(req.user.id);
     if (!user) return res.status(404).json({ error: '用户不存在' });
     if (!user.totp_enabled) return res.status(400).json({ error: '2FA 未启用' });
-    if (!bcrypt.compareSync(password, user.password_hash)) {
+    if (!await tasks.compare(password, user.password_hash)) {
         return res.status(401).json({ error: '密码不正确' });
+    }
+    if (accountChanged(user)) {
+        return res.status(409).json({error:'账号状态已变化，请重试'});
     }
 
     if (code) {
@@ -220,7 +235,7 @@ router.post('/2fa/disable', authRequired, (req, res) => {
     stmts.updateTotp('', 0, req.user.id);
     logActivity(req.user.id, '2fa_disable', '禁用两步验证', req);
     res.json({ message: '两步验证已禁用' });
-});
+}));
 
 // ===== 2FA - 二次验证 =====
 router.post('/2fa/verify', (req, res) => {
@@ -239,14 +254,16 @@ router.post('/2fa/verify', (req, res) => {
         return res.status(401).json({ error: '验证码无效' });
     }
 
-    stmts.unlockAccount(user.id);
     const token = generateToken(user, !!rememberMe);
-    const ip = getIp(req), ua = getUa(req);
-    sessionStmts.createSession(user.id, hashToken(token),
-        rememberMe ? new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
-        ua, ip);
-    logStmts.addLoginLog(user.id, ip, ua, true, '登录成功 (2FA)');
-    logActivity(user.id, 'login_2fa', '2FA 验证登录成功', req);
+    communityStmts.atomic(() => {
+        stmts.unlockAccount(user.id);
+        const ip = getIp(req), ua = getUa(req);
+        sessionStmts.createSession(user.id, hashToken(token),
+            rememberMe ? new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString() : new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+            ua, ip);
+        logStmts.addLoginLog(user.id, ip, ua, true, '登录成功 (2FA)');
+        logActivity(user.id, 'login_2fa', '2FA 验证登录成功', req);
+    });
 
     res.json({
         message: '登录成功',
@@ -261,10 +278,11 @@ router.post('/2fa/verify', (req, res) => {
 });
 
 // ===== 获取当前用户 =====
+router.get('/overview', authRequired, banCheck, (req,res) => res.json(require('../models/db').overview(req.user.id)));
 router.get('/me', authRequired, banCheck, (req, res) => {
     const user = stmts.findById(req.user.id);
     if (!user) return res.status(404).json({ error: '用户不存在' });
-    res.json({ user });
+    res.json({ user, overview: req.query.overview === '1' ? require('../models/db').overview(user.id) : undefined });
 });
 
 // ===== 更新资料 =====
@@ -279,7 +297,7 @@ router.put('/profile', authRequired, banCheck, (req, res) => {
 });
 
 // ===== 修改密码 =====
-router.put('/password', authRequired, banCheck, (req, res) => {
+router.put('/password', authRequired, banCheck, tasks.route(async (req, res) => {
     const { currentPassword, newPassword } = req.body;
     if (!currentPassword || !newPassword) {
         return res.status(400).json({ error: '请输入当前密码和新密码' });
@@ -288,32 +306,39 @@ router.put('/password', authRequired, banCheck, (req, res) => {
         return res.status(400).json({ error: '新密码长度不能少于 6 个字符' });
     }
     const user = stmts.findByIdFull(req.user.id);
-    if (!bcrypt.compareSync(currentPassword, user.password_hash)) {
+    if (!await tasks.compare(currentPassword, user.password_hash)) {
         return res.status(401).json({ error: '当前密码不正确' });
     }
-    const newHash = bcrypt.hashSync(newPassword, 10);
+    if (accountChanged(user)) {
+        return res.status(409).json({error:'账号状态已变化，请重试'});
+    }
+    const newHash = await tasks.hash(newPassword);
+    if (accountChanged(user)) return res.status(409).json({error:'账号已变化，请重试'});
     stmts.updatePassword(newHash, req.user.id);
 
     // 修改密码后撤销所有会话（除当前）
     sessionStmts.revokeAllUserSessions(req.user.id);
     logActivity(req.user.id, 'change_password', '修改密码', req);
     res.json({ message: '密码修改成功，其他设备已登出' });
-});
+}));
 
 // ===== 注销账号 =====
-router.delete('/account', authRequired, (req, res) => {
+router.delete('/account', authRequired, tasks.route(async (req, res) => {
     const { password } = req.body;
     if (!password) return res.status(400).json({ error: '请输入密码以确认注销' });
     const user = stmts.findByIdFull(req.user.id);
-    if (!bcrypt.compareSync(password, user.password_hash)) {
+    if (!await tasks.compare(password, user.password_hash)) {
         return res.status(401).json({ error: '密码不正确' });
+    }
+    if (accountChanged(user)) {
+        return res.status(409).json({error:'账号状态已变化，请重试'});
     }
     stmts.deleteById(req.user.id);
     res.json({ message: '账号已注销' });
-});
+}));
 
 // ===== 换绑邮箱 =====
-router.put('/email', authRequired, banCheck, async (req, res) => {
+router.put('/email', authRequired, banCheck, tasks.route(async (req, res) => {
     const { newEmail, password } = req.body;
     if (!newEmail || !password) {
         return res.status(400).json({ error: '请输入新邮箱和密码' });
@@ -324,8 +349,11 @@ router.put('/email', authRequired, banCheck, async (req, res) => {
 
     const user = stmts.findByIdFull(req.user.id);
     if (!user) return res.status(404).json({ error: '用户不存在' });
-    if (!bcrypt.compareSync(password, user.password_hash)) {
+    if (!await tasks.compare(password, user.password_hash)) {
         return res.status(401).json({ error: '密码不正确' });
+    }
+    if (accountChanged(user)) {
+        return res.status(409).json({error:'账号状态已变化，请重试'});
     }
 
     if (newEmail === user.email) {
@@ -348,18 +376,18 @@ router.put('/email', authRequired, banCheck, async (req, res) => {
 
     logActivity(req.user.id, 'change_email', `换绑邮箱: ${user.email} → ${newEmail}`, req);
     res.json({ mailSent, message: mailSent ? '邮箱已更新，请验证新邮箱' : '邮箱已更新；' + mailNotice });
-});
+}));
 
 // ===== 会话管理 =====
 router.get('/sessions', authRequired, (req, res) => {
-    const sessions = sessionStmts.getActiveSessions(req.user.id);
+    const sessions = sessionStmts.getActiveSessions(req.user.id, hashToken(req.token));
     const result = sessions.map(s => ({
         id: s.id,
         userAgent: s.user_agent,
         ipAddress: s.ip_address,
         createdAt: s.created_at,
         expiresAt: s.expires_at,
-        isCurrent: sessionStmts.isCurrentSession(s.id, hashToken(req.token))
+        isCurrent: !!s.current
     }));
     res.json({ sessions: result });
 });

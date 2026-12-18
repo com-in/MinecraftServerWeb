@@ -26,12 +26,7 @@ router.use(authRequired,banCheck);
 router.use((req,res,next)=>{res.set('Cache-Control','no-store');return req.method==='GET'?next():writes(req,res,next);});
 router.get('/summary',wrap((req,res)=>{
     const userId=req.user.id;
-    const pending=row("SELECT COUNT(*) AS count FROM resource_requests WHERE user_id=? AND status IN ('pending','approved')",[userId]).count;
-    const tickets=row("SELECT COUNT(*) AS count FROM support_tickets WHERE user_id=? AND status IN ('open','in_progress')",[userId]).count;
-    const unread=row('SELECT COUNT(*) AS count FROM player_notifications WHERE user_id=? AND is_read=0',[userId]).count;
-    const favorites=row('SELECT COUNT(*) AS count FROM resource_favorites WHERE user_id=?',[userId]).count;
-    const result={pending,tickets,unread,favorites};
-    if(isAdmin(req))result.queue={requests:row("SELECT COUNT(*) AS count FROM resource_requests WHERE status='pending'").count,tickets:row("SELECT COUNT(*) AS count FROM support_tickets WHERE status IN ('open','in_progress')").count};
+    const result=require('../models/db').summary(userId,isAdmin(req));
     res.json(result);
 }));
 router.get('/catalog',wrap(async(req,res)=>{

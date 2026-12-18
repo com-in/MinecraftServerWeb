@@ -1,11 +1,10 @@
-import { initWebsiteEditor } from './website.js';
-import { initCommunity } from './community.js';
+import { initCommunity } from './community-entry.js';
 import { showToast, confirmAction, promptAction } from './feedback.js';
 import { initTheme, bindThemeToggle } from './theme.js';
 import { sha256 } from './crypto.js';
 import { initWorkspace } from './workspace.js';
 
-        import { getToken, getCurrentUser, logout, getCsrfToken, initNavProfile, authFetch, fetchProfile } from './auth.js';
+        import { getToken, getCurrentUser, logout, getCsrfToken, initNavProfile, authFetch } from './auth.js';
 
         initTheme(); bindThemeToggle(); initWorkspace();
         initNavProfile();
@@ -77,26 +76,16 @@ import { initWorkspace } from './workspace.js';
         let usersCache = [];
         let backupsCache = [];
 
-        async function loadOverview() {
+        async function loadOverview(snapshot) {
             try {
-                const [userResult, backupResult] = await Promise.allSettled([
-                    authAdmin('/api/admin/users'),
-                    authAdmin('/api/admin/backups')
-                ]);
-                if (userResult.status === 'rejected') throw userResult.reason;
-                const ud = userResult.value;
-                const bd = backupResult.status === 'fulfilled' ? backupResult.value : {backups: backupsCache};
-                if (backupResult.status === 'rejected') showErr('备份列表暂时无法加载：' + backupResult.reason.message);
-                usersCache = ud.users || [];
-                renderUsers();
-                backupsCache = bd.backups || [];
-                const admins = usersCache.filter(u => u.role === 'admin').length;
-                const banned = usersCache.filter(u => u.status === 'banned').length;
-                const twoFa = usersCache.filter(u => u.totp_enabled).length;
-                $('ov-total').textContent = usersCache.length;
-                $('ov-admin').textContent = admins;
-                $('ov-banned').textContent = banned;
-                $('ov-2fa').textContent = twoFa;
+                const data = snapshot?.stats ? snapshot : await authAdmin('/api/admin/overview');
+                const ud = data.stats;
+                community.summary(data.summary);
+                backupsCache = data.backups;
+                $('ov-total').textContent = ud.total;
+                $('ov-admin').textContent = ud.admins;
+                $('ov-banned').textContent = ud.banned;
+                $('ov-2fa').textContent = ud.twoFa;
 
                 const ovList = $('ov-backup-list');
                 const recent = backupsCache.slice(0, 5);
@@ -116,25 +105,11 @@ import { initWorkspace } from './workspace.js';
         let roleFilter = '';
         let statusFilter = '';
         let userPage = 1;
-        const USER_PAGE_SIZE = 12;
-        function filteredUsers() {
-            const kw = $('user-search').value.trim().toLowerCase();
-            return usersCache.filter(u => {
-                if (roleFilter && u.role !== roleFilter) return false;
-                if (statusFilter && u.status !== statusFilter) return false;
-                if (!kw) return true;
-                return (u.username || '').toLowerCase().includes(kw) ||
-                       (u.email || '').toLowerCase().includes(kw) ||
-                       (u.nickname || '').toLowerCase().includes(kw);
-            });
-        }
-        function renderUsers() {
+        let generation=0, searchTimer;
+        function renderUsers({total,pages:pageCount}) {
             const tbody = $('user-tbody');
-            const filtered = filteredUsers();
-            const pageCount = Math.max(1, Math.ceil(filtered.length / USER_PAGE_SIZE));
-            userPage = Math.min(userPage, pageCount);
-            const list = filtered.slice((userPage - 1) * USER_PAGE_SIZE, userPage * USER_PAGE_SIZE);
-            $('user-result-count').textContent = '共 ' + filtered.length + ' 位用户';
+            const list = usersCache;
+            $('user-result-count').textContent = '共 ' + total + ' 位用户';
             $('user-page-info').textContent = userPage + ' / ' + pageCount;
             $('user-prev').disabled = userPage <= 1;
             $('user-next').disabled = userPage >= pageCount;
@@ -230,18 +205,28 @@ import { initWorkspace } from './workspace.js';
             });
         }
         async function loadUsers() {
+            const id = ++generation;
+            const params = new URLSearchParams({page:userPage,role:roleFilter,status:statusFilter,q:$('user-search').value.trim()});
             try {
-                const d = await authAdmin('/api/admin/users');
-                usersCache = d.users || [];
-                renderUsers();
-            } catch (e) { $('user-tbody').innerHTML = `<tr><td colspan="8"><p class="admin-empty">${escapeHtml(e.message)}</p></td></tr>`; }
+                const d = await authAdmin('/api/admin/users?'+params);
+                if (id !== generation) return;
+                usersCache = d.users;
+                userPage = d.page;
+                renderUsers(d);
+            } catch (e) {
+                if (id===generation) $('user-tbody').textContent=e.message;
+            }
         }
-        $('user-search').addEventListener('input', () => { userPage = 1; renderUsers(); });
-        $('user-prev').addEventListener('click', () => { userPage--; renderUsers(); });
-        $('user-next').addEventListener('click', () => { userPage++; renderUsers(); });
+        $('user-search').addEventListener('input', () => {
+            userPage = 1;
+            clearTimeout(searchTimer);
+            searchTimer=setTimeout(loadUsers,200);
+        });
+        $('user-prev').addEventListener('click', () => { userPage--; loadUsers(); });
+        $('user-next').addEventListener('click', () => { userPage++; loadUsers(); });
         $('users-refresh').addEventListener('click', loadUsers);
-        $('role-filter').addEventListener('change', (e) => { roleFilter = e.target.value; userPage = 1; renderUsers(); });
-        $('status-filter').addEventListener('change', (e) => { statusFilter = e.target.value; userPage = 1; renderUsers(); });
+        $('role-filter').addEventListener('change', (e) => { roleFilter = e.target.value; userPage = 1; loadUsers(); });
+        $('status-filter').addEventListener('change', (e) => { statusFilter = e.target.value; userPage = 1; loadUsers(); });
 
         // 新增用户
         function openCreateModal() {
@@ -389,7 +374,13 @@ import { initWorkspace } from './workspace.js';
         }
         $('set-refresh-btn').addEventListener('click', loadSettings);
 
-        const loadWebsite = initWebsiteEditor();
+        let editor;
+        async function loadWebsite() {
+            try {
+                editor ??= import('./website.js').then(m => m.initWebsiteEditor());
+                await (await editor)();
+            } catch (error) { editor=null; showErr(error.message); }
+        }
         // ---------- 设置子页签 ----------
         document.querySelectorAll('#settings-subtabs .admin-subtab').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -566,19 +557,18 @@ import { initWorkspace } from './workspace.js';
         });
 
         // ---------- 初始化 ----------
-        renderUsers();
         bindUserActions();
         async function initializeAdmin() {
             try {
-                const verifiedUser = await fetchProfile();
+                const data = await authAdmin('/api/admin/overview');
+                const verifiedUser = data.user;
                 if (verifiedUser.role !== 'admin') { window.location.href = '/profile.html'; return; }
                 verifiedAdminId = verifiedUser.id;
-                community.summary();
                 initNavProfile();
                 document.getElementById('admin-operator').textContent = verifiedUser.nickname || verifiedUser.username;
-                await loadOverview();
+                await loadOverview(data);
                 showSection(location.hash.slice(1) || 'overview');
-            } catch (error) { showErr('后台加载失败：' + error.message); }
+            } catch (error) { if (error.status === 403) location.href='/profile.html'; else showErr('后台加载失败：' + error.message); }
         }
         initializeAdmin();
         window.addEventListener('hashchange', () => showSection(location.hash.slice(1) || 'overview'));

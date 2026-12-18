@@ -3,7 +3,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const bcrypt = require('bcryptjs');
+const tasks = require('../models/tasks');
 const { stmts, activityStmts, settingsStmts, gameStmts, exportBuffer, restoreFromBuffer } = require('../models/db');
 const { getSmtpConfig, saveSmtpConfig, sendVerification, friendlySmtpError, SMTP_PREFIX } = require('../models/mailer');
 const { authRequired, adminRequired, getClientIp } = require('../middleware/auth');
@@ -41,16 +41,16 @@ function logActivity(userId, action, detail, req) {
 
 // GET /api/admin/users
 router.get('/users', (req, res) => {
-    const users = stmts.findAll();
-    // 附带每个用户的 MC 账号绑定数量，用于用户管理表格显示绑定状态
-    const counts = gameStmts.getBindingCounts() || [];
-    const countMap = {};
-    counts.forEach(c => { countMap[c.user_id] = c.cnt; });
-    users.forEach(u => {
-        u.mc_bound_count = countMap[u.id] || 0;
-    });
-    res.json({ users });
+    res.json(stmts.page(req.query));
 });
+
+router.get('/overview', tasks.route(async (req, res) => {
+    const backups = await listBackups().catch(() => []);
+    const user = stmts.findById(req.user.id);
+    if (!user || user.role !== 'admin' || user.status !== 'active') return res.sendStatus(403);
+    res.json({user, stats:stmts.adminStats(), summary:require('../models/db').summary(user.id,true),
+        backups:backups.slice(0,5)});
+}));
 
 // GET /api/admin/users/:id
 router.get('/users/:id', (req, res) => {
@@ -103,7 +103,7 @@ router.put('/users/:id/unban', (req, res) => {
 });
 
 // POST /api/admin/users/:id/reset-password
-router.post('/users/:id/reset-password', (req, res) => {
+router.post('/users/:id/reset-password', tasks.route(async (req, res) => {
     const targetId = parseInt(req.params.id);
     const user = stmts.findById(targetId);
     if (!user) return res.status(404).json({ error: '用户不存在' });
@@ -111,12 +111,12 @@ router.post('/users/:id/reset-password', (req, res) => {
     const newPassword = generateRandomPassword(10);
     // 服务端 SHA256 → bcrypt，与客户端 SHA256 传输保持一致
     const sha256Password = sha256(newPassword);
-    const newHash = bcrypt.hashSync(sha256Password, 10);
+    const newHash = await tasks.hash(sha256Password);
     stmts.updatePassword(newHash, targetId);
     logActivity(req.user.id, 'admin_reset_password', `重置用户 ${user.username} 密码`, req);
 
     res.json({ message: `已重置用户 ${user.username} 的密码`, newPassword });
-});
+}));
 
 // DELETE /api/admin/users/:id
 router.delete('/users/:id', (req, res) => {
@@ -149,7 +149,7 @@ router.post('/users/:id/unlock', (req, res) => {
 });
 
 // POST /api/admin/users  创建用户
-router.post('/users', (req, res) => {
+router.post('/users', tasks.route(async (req, res) => {
     const { username, email, password, nickname, role, emailVerified } = req.body;
     if (!username || !email || !password) {
         return res.status(400).json({ error: '用户名、邮箱、密码不能为空' });
@@ -173,14 +173,15 @@ router.post('/users', (req, res) => {
         return res.status(409).json({ error: '邮箱已被注册' });
     }
     const finalRole = (role === 'admin') ? 'admin' : 'user';
-    const passwordHash = bcrypt.hashSync(password, 10);
+    const passwordHash = await tasks.hash(password);
+    if (stmts.findByUsername(username) || stmts.findByEmail(email)) return res.status(409).json({error:'用户名或邮箱已被注册'});
     const userId = stmts.insert(username, email, passwordHash, nickname || '', finalRole);
     if (emailVerified) {
         stmts.setEmailVerified(userId);
     }
     logActivity(req.user.id, 'admin_create_user', `创建用户 ${username} (${finalRole})`, req);
     res.json({ message: `已创建用户 ${username}`, userId });
-});
+}));
 
 // PUT /api/admin/users/:id/email-verified  切换邮箱验证状态
 router.put('/users/:id/email-verified', (req, res) => {
@@ -212,7 +213,7 @@ router.post('/users/:id/disable-2fa', (req, res) => {
 });
 
 // PUT /api/admin/users/:id/password  管理员修改密码（不使用 reset 随机密码）
-router.put('/users/:id/password', (req, res) => {
+router.put('/users/:id/password', tasks.route(async (req, res) => {
     const targetId = parseInt(req.params.id);
     const { password } = req.body;
     const user = stmts.findById(targetId);
@@ -220,11 +221,11 @@ router.put('/users/:id/password', (req, res) => {
     if (typeof password !== 'string' || password.length < 6 || password.length > 128) {
         return res.status(400).json({ error: '密码长度需在 6-128 字符之间' });
     }
-    const newHash = bcrypt.hashSync(password, 10);
+    const newHash = await tasks.hash(password);
     stmts.updatePassword(newHash, targetId);
     logActivity(req.user.id, 'admin_set_password', `修改用户 ${user.username} 密码`, req);
     res.json({ message: `已修改 ${user.username} 的密码` });
-});
+}));
 
 // GET /api/admin/users/:id/inventory-bindings  管理员查看用户绑定的所有游戏账号
 router.get('/users/:id/inventory-bindings', (req, res) => {
@@ -359,33 +360,28 @@ function generateRandomPassword(length) {
 // ===== 数据备份 / 恢复 =====
 
 // GET /api/admin/backups  备份列表
-router.get('/backups', (req, res) => {
-    let files = [];
-    try {
-        files = fs.readdirSync(backupsDir)
-            .filter(f => f.endsWith('.db'))
-            .map(f => {
-                const st = fs.statSync(path.join(backupsDir, f));
-                return { file: f, size: st.size, modified: st.mtime };
-            })
-            .sort((a, b) => b.modified - a.modified);
-    } catch (e) { /* 目录读取出错返回空列表 */ }
-    res.json({ backups: files });
-});
+async function listBackups() {
+    const names = await fs.promises.readdir(backupsDir);
+    const backups = await Promise.all(names.filter(f => /^(?:backup|pre-restore)-[\w-]+\.db$/i.test(f))
+        .map(async file => {
+            const st = await fs.promises.stat(path.join(backupsDir, file));
+            return {file, size:st.size, modified:st.mtime};
+        }));
+    return backups.sort((a,b) => b.modified-a.modified);
+}
+
+router.get('/backups', tasks.route(async (req,res) => {
+    res.json({backups:await listBackups()});
+}));
 
 // POST /api/admin/backups  立即创建备份
-router.post('/backups', (req, res) => {
+router.post('/backups', tasks.route(async (req, res) => {
     const filename = `backup-${backupTimestamp()}.db`;
     const target = path.join(backupsDir, filename);
-    try {
-        fs.writeFileSync(target, exportBuffer(), {flag:'wx', mode:0o600});
-    } catch (e) {
-        return res.status(500).json({ error: '备份失败: ' + e.message });
-    }
-    const size = fs.statSync(target).size;
+    const size = await require('../models/db').createBackup(target);
     logActivity(req.user.id, 'admin_backup', `创建了数据备份 ${filename}`, req);
     res.json({ message: '数据备份已创建', file: filename, size });
-});
+}));
 
 // GET /api/admin/backups/:file  下载备份（防路径穿越）
 router.get('/backups/:file', (req, res) => {

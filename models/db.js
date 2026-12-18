@@ -10,7 +10,8 @@ let db = null;
 function openDatabase(file) {
     const connection = new DatabaseSync(file);
     try {
-        connection.exec('PRAGMA busy_timeout=5000; PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF');
+        const mode = file === DB_PATH && process.env.SQLITE_JOURNAL !== 'DELETE' ? 'WAL' : 'DELETE';
+        connection.exec(`PRAGMA busy_timeout=5000; PRAGMA journal_mode=${mode}; PRAGMA synchronous=FULL; PRAGMA trusted_schema=OFF`);
         return connection;
     } catch (error) {
         connection.close();
@@ -149,6 +150,20 @@ function createTables() {
     `);
 
     createCommunityTables();
+    db.exec(`
+        CREATE INDEX IF NOT EXISTS session_token_active ON sessions(token_hash,expires_at) WHERE revoked=0;
+        CREATE INDEX IF NOT EXISTS session_owner_active ON sessions(user_id,created_at DESC) WHERE revoked=0;
+        CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+        CREATE INDEX IF NOT EXISTS verification_expiry ON email_verifications(expires_at);
+        CREATE INDEX IF NOT EXISTS login_owner ON login_logs(user_id,id DESC);
+        CREATE INDEX IF NOT EXISTS activity_owner ON activity_logs(user_id,id DESC);
+        CREATE INDEX IF NOT EXISTS game_name ON game_accounts(game_username);
+        CREATE INDEX IF NOT EXISTS inventory_name ON player_inventories(LOWER(player_name));
+        CREATE INDEX IF NOT EXISTS user_created ON users(created_at DESC,id DESC);
+        CREATE INDEX IF NOT EXISTS notification_unread ON player_notifications(user_id) WHERE is_read=0;
+        CREATE INDEX IF NOT EXISTS request_state ON resource_requests(status,user_id);
+        CREATE INDEX IF NOT EXISTS ticket_state ON support_tickets(status,user_id);
+    `);
 
     // 插入默认设置
     const insertSetting = (k, v, d) => {
@@ -209,6 +224,7 @@ function exportBuffer() {
 // Validate and migrate a private copy before atomically replacing the live file.
 // Restore runs synchronously and requires a single application process.
 function restoreFromBuffer(buffer) {
+    if (backingUp) throw new Error('备份正在进行');
     if (!db || !Buffer.isBuffer(buffer) || buffer.subarray(0,16).toString() !== 'SQLite format 3\0') {
         throw new Error('Invalid SQLite backup');
     }
@@ -225,6 +241,10 @@ function restoreFromBuffer(buffer) {
         migrateDb();
         db.exec('COMMIT');
         db.close();
+        // Require exclusive access and checkpoint WAL before swapping the main file.
+        if (live.prepare('PRAGMA journal_mode=DELETE').get().journal_mode !== 'delete') {
+            throw new Error('数据库正在使用，无法切换日志模式');
+        }
         live.close();
         try { fs.renameSync(candidate, DB_PATH); }
         finally { db = openDatabase(DB_PATH); }
@@ -238,13 +258,24 @@ function restoreFromBuffer(buffer) {
     }
 }
 
+// Keep prepared statements tied to their owning connection across restores.
+const caches = new WeakMap();
+function statement(sql) {
+    let cache = caches.get(db);
+    if (!cache) caches.set(db, cache = new Map());
+    if (!cache.has(sql)) {
+        if (cache.size >= 160) cache.delete(cache.keys().next().value);
+        cache.set(sql, db.prepare(sql));
+    }
+    return cache.get(sql);
+}
 function query(sql, params = []) {
-    return db.prepare(sql).all(...params).map(row => ({ ...row }));
+    return statement(sql).all(...params).map(row => ({ ...row }));
 }
 
 let lastInsertId = 0;
 function run(sql, params = []) {
-    lastInsertId = db.prepare(sql).run(...params).lastInsertRowid;
+    lastInsertId = statement(sql).run(...params).lastInsertRowid;
 }
 
 function getLastInsertId() {
@@ -271,6 +302,31 @@ const stmts = {
     findByIdFull: (id) => {
         const rows = query('SELECT * FROM users WHERE id = ?', [id]);
         return rows[0] || null;
+    },
+    adminStats: () => query(`SELECT COUNT(*) AS total, total(role='admin') AS admins,
+        total(status='banned') AS banned, total(totp_enabled) AS twoFa FROM users`)[0],
+    page: ({q, role, status, page}) => {
+        const conditions = [], values = [];
+        for (const [field,value] of [['role',role],['status',status]]) {
+            if (value && typeof value === 'string') {
+                conditions.push(field+'=?');
+                values.push(value);
+            }
+        }
+        if (typeof q === 'string' && q.trim()) {
+            const term = q.trim().slice(0,128).toLowerCase();
+            conditions.push('(instr(lower(username),?) OR instr(lower(email),?) OR instr(lower(nickname),?))');
+            values.push(term,term,term);
+        }
+        const where = conditions.length ? ' WHERE '+conditions.join(' AND ') : '';
+        const total = query('SELECT COUNT(*) AS n FROM users'+where, values)[0].n;
+        const pages = Math.max(1, Math.ceil(total/20));
+        page = Math.min(pages, Math.max(1, parseInt(page,10)||1));
+        const users = query(`SELECT id,username,email,nickname,role,status,ban_reason,totp_enabled,
+            email_verified,avatar_url,gift_claimed,created_at,updated_at,
+            (SELECT COUNT(*) FROM game_accounts WHERE user_id=users.id) AS mc_bound_count
+            FROM users`+where+' ORDER BY created_at DESC,id DESC LIMIT 20 OFFSET ?', [...values, (page-1)*20]);
+        return {users,total,page,pages};
     },
     findAll: () => {
         return query(
@@ -327,6 +383,11 @@ const stmts = {
             for (const table of ['support_tickets', 'resource_requests', 'resource_favorites', 'player_notifications']) {
                 run(`DELETE FROM ${table} WHERE user_id = ?`, [id]);
             }
+            for (const table of ['login_logs_archive','activity_logs_archive']) {
+                if (query("SELECT 1 FROM sqlite_schema WHERE type='table' AND name=?",[table]).length) {
+                    run(`DELETE FROM ${table} WHERE user_id=?`, [id]);
+                }
+            }
             run('DELETE FROM users WHERE id = ?', [id]);
         });
     },
@@ -377,10 +438,10 @@ const sessionStmts = {
     revokeAllUserSessions: (userId) => {
         run('UPDATE sessions SET revoked = 1 WHERE user_id = ? AND revoked = 0', [userId]);
     },
-    getActiveSessions: (userId) => {
+    getActiveSessions: (userId, tokenHash = "") => {
         return query(
-            "SELECT id, user_agent, ip_address, created_at, expires_at FROM sessions WHERE user_id = ? AND revoked = 0 AND expires_at > datetime('now', 'localtime') ORDER BY created_at DESC",
-            [userId]
+            "SELECT id, user_agent, ip_address, created_at, expires_at, token_hash = ? AS current FROM sessions WHERE user_id = ? AND revoked = 0 AND expires_at > datetime('now', 'localtime') ORDER BY created_at DESC",
+            [tokenHash, userId]
         );
     },
     isCurrentSession: (id, tokenHash) => {
@@ -583,3 +644,65 @@ const communityStmts = {
     }
 };
 module.exports.communityStmts = communityStmts;
+
+function summary(userId, staff=false) {
+    const row = (sql, params) => query(sql, params)[0];
+    const pending=row("SELECT COUNT(*) AS count FROM resource_requests WHERE user_id=? AND status IN ('pending','approved')",[userId]).count;
+    const tickets=row("SELECT COUNT(*) AS count FROM support_tickets WHERE user_id=? AND status IN ('open','in_progress')",[userId]).count;
+    const unread=row('SELECT COUNT(*) AS count FROM player_notifications WHERE user_id=? AND is_read=0',[userId]).count;
+    const favorites=row('SELECT COUNT(*) AS count FROM resource_favorites WHERE user_id=?',[userId]).count;
+    const result={pending,tickets,unread,favorites};
+    if(staff)result.queue={requests:row("SELECT COUNT(*) AS count FROM resource_requests WHERE status='pending'").count,tickets:row("SELECT COUNT(*) AS count FROM support_tickets WHERE status IN ('open','in_progress')").count};
+    return result;
+}
+
+function overview(userId) {
+    return {
+        summary: summary(userId),
+        bindings: gameStmts.getUserBound(userId),
+        sessions: query("SELECT COUNT(*) AS n FROM sessions WHERE user_id=? AND revoked=0 AND expires_at>datetime('now','localtime')",[userId])[0].n,
+        logins: query('SELECT COUNT(*) AS n FROM login_logs WHERE user_id=?',[userId])[0].n
+    };
+}
+
+// No activity is archived without an explicit retention setting. Keep history
+// in the same snapshot, and only move a bounded number of records per tick.
+function archiveLogs(days) {
+    if (!Number.isInteger(days) || days < 1 || days > 36500) return;
+    for (const table of ['login_logs','activity_logs']) {
+        db.exec(`CREATE TABLE IF NOT EXISTS ${table}_archive AS SELECT * FROM ${table} WHERE 0;
+            CREATE INDEX IF NOT EXISTS ${table}_age ON ${table}(created_at)`);
+        const ids = query(`SELECT id FROM ${table} WHERE created_at < datetime('now','localtime',?) ORDER BY created_at LIMIT 500`, ['-'+days+' days']);
+        if (!ids.length) continue;
+        const values=ids.map(row=>row.id);
+        const where=' WHERE id IN ('+values.map(()=>'?').join(',')+')';
+        run(`INSERT INTO ${table}_archive SELECT * FROM ${table}` + where,values);
+        run(`DELETE FROM ${table}` + where,values);
+    }
+}
+
+function pruneExpired() {
+    communityStmts.atomic(() => {
+        archiveLogs(Number(process.env.LOG_ARCHIVE_DAYS));
+        run("DELETE FROM sessions WHERE id IN (SELECT id FROM sessions WHERE expires_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-1 day') LIMIT 500)");
+        run("DELETE FROM email_verifications WHERE id IN (SELECT id FROM email_verifications WHERE expires_at < datetime('now','localtime','-1 day') LIMIT 500)");
+    });
+}
+Object.assign(module.exports,{summary,overview,pruneExpired,atomic: communityStmts.atomic});
+
+let backingUp = false;
+module.exports.createBackup = async function createBackup(target) {
+    if (backingUp) throw new Error('已有备份任务正在执行');
+    backingUp = true;
+    const temp = target + '.partial';
+    try {
+        await fs.promises.writeFile(temp, '', { flag: 'wx', mode: 0o600 });
+        await require('node:sqlite').backup(db, temp, { rate: 64 });
+        const { size } = await fs.promises.stat(temp);
+        await fs.promises.rename(temp, target);
+        return size;
+    } finally {
+        backingUp = false;
+        await fs.promises.rm(temp, {force:true});
+    }
+};

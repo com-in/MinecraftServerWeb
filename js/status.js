@@ -2,14 +2,13 @@
 // API 通信委托给 ./api.js（status 和 home 共享）
 import { showToast } from './ui.js';
 import {
-    splitAddress,
     fetchServerStatus,
     normalize,
     getSignalLevel
 } from './api.js';
 
 const REFRESH_INTERVAL = 300000;     // 5 分钟
-const CHART_INTERVAL = 5000;         // 5 秒
+const CHART_INTERVAL = 10000;         // 10 秒
 const CHART_MAX_POINTS = 60;         // 保留 60 个数据点
 const DEFAULT_MAX_PLAYERS = { main: 100 };
 const FALLBACK_ICON = 'images/server-icon.png';
@@ -18,8 +17,6 @@ const DISPLAY_NAME = 'GCMC';
 const SERVERS = [
     {
         id: 'main',
-        // 状态查询使用服务器域名与默认端口 25565
-        address: 'mc.ctfun.top',
         // 展示与复制使用同一服务器地址
         displayAddress: 'mc.ctfun.top',
         name: '主服务器'
@@ -30,20 +27,19 @@ let isChecking = false;
 let chartInstance = null;
 let chartDataPoints = [];  // { time: 'HH:MM:SS', players: number }
 
-async function checkServer(serverAddress) {
-    const { host, port } = splitAddress(serverAddress);
-    const { data, latency, source } = await fetchServerStatus(host, port);
+async function checkServer() {
+    const { data, latency, source } = await fetchServerStatus();
     return normalize(data, source, latency);
 }
 
-async function checkServerWithRetry(serverAddress) {
+async function checkServerWithRetry() {
     let lastErr;
     for (let i = 0; i < 2; i++) {
         try {
-            return await checkServer(serverAddress);
+            return await checkServer();
         } catch (err) {
             lastErr = err;
-            await new Promise(r => setTimeout(r, 1000));
+            if (i === 0) await new Promise(r => setTimeout(r, 1000));
         }
     }
     throw lastErr;
@@ -275,11 +271,7 @@ function initChart() {
 
 async function ensureChart(callback) {
     if (typeof Chart !== 'undefined') { callback(); return; }
-    // Chart.js CDN 未加载，尝试备选源
-    const fallbacks = [
-        'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js', // 备用，优先 vendor/chartjs/chart.umd.min.js
-        'https://unpkg.com/chart.js@4.4.7/dist/chart.umd.min.js'
-    ];
+    const fallbacks = [new URL('../vendor/chartjs/chart.umd.min.js', import.meta.url).href];
     for (const url of fallbacks) {
         try {
             await new Promise((resolve, reject) => {
@@ -292,13 +284,12 @@ async function ensureChart(callback) {
             if (typeof Chart !== 'undefined') { callback(); return; }
         } catch { /* 继续尝试下一个 */ }
     }
-    console.warn('Chart.js 所有 CDN 加载失败，折线图不可用');
+    console.warn('Chart.js 加载失败，折线图不可用');
 }
 
 async function updateChartPlayers() {
-    const { host, port } = splitAddress(SERVERS[0].address);
     try {
-        const { data, source, latency } = await fetchServerStatus(host, port);
+        const { data, source, latency } = await fetchServerStatus();
         const result = normalize(data, source, latency);
         if (!result.online) { renderPlayerList([], 0); addDataPoint(0); return; }
         addDataPoint(result.players);
@@ -332,7 +323,7 @@ function renderPlayerList(playerList, onlineCount) {
         const safeName = escapeHtml(name);
         const avatarUrl = getPlayerAvatarUrl(p);
         return `<div class="player-item">
-            <img class="player-avatar" src="${avatarUrl}" alt="${safeName}" loading="lazy" onerror="this.style.display='none'">
+            <img class="player-avatar" width="28" height="28" src="${avatarUrl}" alt="${safeName}" loading="lazy" onerror="this.style.display='none'">
             <span class="player-name">${safeName}</span>
         </div>`;
     }).join('');
@@ -347,7 +338,7 @@ async function checkAllServers() {
     try {
         SERVERS.forEach(setCardLoading);
         const results = await Promise.allSettled(
-            SERVERS.map(async s => ({ ...s, ...(await checkServerWithRetry(s.address)) }))
+            SERVERS.map(async s => ({ ...s, ...(await checkServerWithRetry()) }))
         );
         results.forEach((r, i) => {
             const server = SERVERS[i];
@@ -382,12 +373,10 @@ async function checkAllServers() {
 
 export async function initServerStatus() {
     if (!document.getElementById('status')) return;
-    try { const response=await fetch('/api/website',{cache:'no-store',signal:AbortSignal.timeout(5000)}); if(response.ok){const config=await response.json();if(config.pingAddress) SERVERS[0].address=config.pingAddress;} } catch {}
     bindRefreshButton();
     // 状态查询独立于图表依赖，图表不可用时仍能显示服务器信息。
-    checkAllServers().then(() => {
-        setInterval(() => { if (!document.hidden && !isChecking) updateChartPlayers(); }, CHART_INTERVAL);
-    });
+    await checkAllServers();
+    setInterval(() => { if (!document.hidden && !isChecking) updateChartPlayers(); }, CHART_INTERVAL);
     ensureChart(() => {
         initChart();
         if (chartInstance) {
@@ -396,7 +385,7 @@ export async function initServerStatus() {
             chartInstance.update('none');
         }
     });
-    setInterval(() => { if (!isChecking) checkAllServers(); }, REFRESH_INTERVAL);
+    setInterval(() => { if (!document.hidden && !isChecking) checkAllServers(); }, REFRESH_INTERVAL);
     // 监听主题切换，更新图表颜色
     const observer = new MutationObserver(() => updateChartColors());
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });

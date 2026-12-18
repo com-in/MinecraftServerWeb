@@ -10,18 +10,17 @@
     <link rel="canonical" href="https://mc.acmcdev.top/login.html">
     <link rel="icon" type="image/png" href="images/server-icon.png">
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
-    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="vendor/fontawesome/css/site.css">
     <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
     <link rel="stylesheet" href="css/auth.css?v=20261027-2">
     <!-- ALTCHA：先加载中文翻译，再加载主组件（module 脚本按顺序执行，保证 language 生效） -->
-    <script type="module" src="https://cdn.jsdelivr.net/gh/altcha-org/altcha/dist/i18n/zh-cn.min.js"></script>
-    <script type="module" src="https://cdn.jsdelivr.net/gh/altcha-org/altcha/dist/main/altcha.min.js"></script>
+    <script type="module" src="vendor/altcha/zh-cn.js"></script>
+    <script type="module" src="vendor/altcha/widget.js"></script>
 </head>
 <body>
     <nav class="navbar">
         <div class="nav-container">
-            <a href="index.html" class="nav-logo"><img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+            <a href="index.html" class="nav-logo"><img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image" width="34" height="34">
                 <span class="nav-wordmark">Golden<em>Carrot</em>MC</span></a>
             <button class="hamburger" id="hamburger-btn" aria-label="菜单"><span></span><span></span><span></span></button>
             <ul class="nav-menu">
@@ -58,7 +57,7 @@
                         <label for="login-password"><i class="fas fa-lock"></i> 密码</label>
                         <input type="password" id="login-password" placeholder="请输入密码" required autocomplete="current-password">
                     </div>
-                    <div class="altcha-row"><altcha-widget id="altcha-widget" language="zh-cn" challenge="/api/altcha/challenge"></altcha-widget></div>
+                    <div class="altcha-row"><template><altcha-widget id="altcha-widget" language="zh-cn" challenge="/api/altcha/challenge" auto="onfocus"></altcha-widget></template></div>
                     <label class="check-row">
                         <input type="checkbox" id="remember-me"> 记住我（30天免登录）
                     </label>
@@ -92,7 +91,7 @@
                         <label for="register-password2"><i class="fas fa-check-circle"></i> 确认密码</label>
                         <input type="password" id="register-password2" placeholder="请再次输入密码" required autocomplete="new-password" minlength="6">
                     </div>
-                    <div class="altcha-row"><altcha-widget id="altcha-register-widget" language="zh-cn" challenge="/api/altcha/challenge"></altcha-widget></div>
+                    <div class="altcha-row"><template><altcha-widget id="altcha-register-widget" language="zh-cn" challenge="/api/altcha/challenge" auto="onfocus"></altcha-widget></template></div>
                     <button type="submit" class="auth-btn" id="register-btn"><i class="fas fa-user-plus"></i> 注册</button>
                 </form>
                 <div class="auth-footer">
@@ -122,7 +121,7 @@
     <footer class="footer">
         <div class="footer-inner">
             <div class="footer-brand">
-                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo" width="48" height="48" loading="lazy">
                 <h3>GCMC Create</h3>
                 <p>纯公益机械动力服务器</p>
                 <p>让齿轮转动，让创意生长。</p>
@@ -201,6 +200,7 @@
             document.getElementById('mode-register').classList.toggle('active', isReg);
             document.getElementById('mode-login').setAttribute('aria-selected', String(!isReg));
             document.getElementById('mode-register').setAttribute('aria-selected', String(isReg));
+            mountWidget(mode);
             const first = document.querySelector(`#${MODES[mode].card} input`);
             if (first) first.focus();
         }
@@ -242,15 +242,18 @@
             if (!el) return;
             const dark = document.documentElement.classList.contains('dark-theme');
             el.setAttribute('theme', dark ? 'dark' : 'light');
-            // language：加载 dist/i18n/zh-cn.min.js 后按此语言渲染中文
-            el.setAttribute('language', 'zh-cn');
-            // auto 必须开启：否则挑战不会自动解算，value 为空，登录/注册会误报"请完成人机验证"
-            el.setAttribute('auto', 'on');
         }
-        // 初始化两个 widget；themechange 时同步（含隐藏的注册控件）
-        ['login', 'register'].forEach(m => { applyAltchaTheme(m); bindAltcha(m); });
-        window.addEventListener('load', () => { ['login', 'register'].forEach(m => { applyAltchaTheme(m); bindAltcha(m); }); });
-        window.addEventListener('themechange', () => { ['login', 'register'].forEach(m => applyAltchaTheme(m)); });
+        function mountWidget(mode) {
+            const template = document.querySelector('#'+MODES[mode].card+' .altcha-row template');
+            if (template) template.replaceWith(template.content.cloneNode(true));
+            applyAltchaTheme(mode);
+            bindAltcha(mode);
+        }
+        mountWidget(currentMode);
+        window.addEventListener('themechange', () => {
+            applyAltchaTheme('login');
+            applyAltchaTheme('register');
+        });
 
         // ===== 登录表单 =====
         document.getElementById('login-form').addEventListener('submit', async (e) => {

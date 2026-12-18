@@ -1,79 +1,8 @@
-// 共享 API 模块：被 status.js 和 home.js 复用
-// API fallback 链：先 mcstatus.io（国内访问慢/被墙时）自动回退 mcsrvstat.us
-
-const REQUEST_TIMEOUT = 2000; // 单源探测上限：多源并行，整体控制在 2s 内
-const MCSTATUS_GRACE = 250;   // mcstatus.io 优先宽限：其它源先成功时再给它片刻抢占
-
-// 多 API 探测源：谁先返回有效数据用谁
-export const API_SOURCES = [
-    {
-        name: 'mcstatus.io',
-        url: (h, p) => `https://api.mcstatus.io/v2/status/java/${h}:${p}`
-    },
-    {
-        name: 'mcsrvstat.us',
-        url: (h, p) => `https://api.mcsrvstat.us/3/${h}:${p}`
-    }
-];
-
-export function splitAddress(addr) {
-    const [host, port] = addr.split(':');
-    return { host, port: port || '25565' };
-}
-
-async function tryFetch(source, host, port) {
-    const url = source.url(host, port);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
-    const start = Date.now();
-    try {
-        const res = await fetch(url, { signal: controller.signal });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return { data: await res.json(), latency: Date.now() - start };
-    } finally {
-        clearTimeout(timer);
-    }
-}
-
-// 取“成功”中的最早返回者；若全部失败则返回 null（每个源都被 REQUEST_TIMEOUT 中止包裹）
-function takeFirstSuccess(list) {
-    let pending = list.length;
-    return new Promise(resolve => {
-        list.forEach(p => p.then(
-            v => { if (v && v.r) resolve(v); else if (--pending === 0) resolve(null); },
-            () => { if (--pending === 0) resolve(null); }
-        ));
-    });
-}
-
-// mcstatus.io 与 mcsrvstat.us 并行探测，优先 mcstatus.io；
-// 任一源成功即尽快返回（快≈好），整体耗时不超过 REQUEST_TIMEOUT
-export async function fetchServerStatus(host, port) {
-    const sources = API_SOURCES;
-    const attempts = sources.map(src => tryFetch(src, host, port).then(
-        r => ({ src: src.name, r }),    // 成功
-        err => ({ src: src.name, err }) // 失败
-    ));
-    const deadline = Date.now() + REQUEST_TIMEOUT;
-    const withTimeout = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))]);
-
-    // ① 等最快成功的源
-    const first = await withTimeout(takeFirstSuccess(attempts), Math.max(0, deadline - Date.now()));
-    if (!first) throw new Error('所有 API 都失败');
-
-    // ② 先成功者是 mcstatus.io → 直接采用
-    if (first.src === 'mcstatus.io') return { ...first.r, source: 'mcstatus.io' };
-
-    // ③ 其它源先成功：给 mcstatus.io 一个宽限期，若它也在窗口内成功则优先它
-    const mcIdx = sources.findIndex(s => s.name === 'mcstatus.io');
-    if (mcIdx >= 0) {
-        const grace = Math.min(MCSTATUS_GRACE, Math.max(0, deadline - Date.now()));
-        const mc = await withTimeout(attempts[mcIdx], grace);
-        if (mc && mc.r) return { ...mc.r, source: 'mcstatus.io' };
-    }
-
-    // ④ 宽限内 mcstatus 无果 → 采用最早成功的源
-    return { ...first.r, source: first.src };
+// Shared server snapshot; the browser never supplies an upstream target.
+export async function fetchServerStatus() {
+    const response = await fetch('/api/status', {signal:AbortSignal.timeout(3500)});
+    if (!response.ok) throw new Error('状态服务暂时不可用');
+    return response.json();
 }
 
 // 统一解析：自动识别 mcstatus.io / mcsrvstat.us 两种响应格式

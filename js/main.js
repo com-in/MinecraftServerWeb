@@ -1,4 +1,3 @@
-import { initDownloadContent } from './website.js';
 // 入口模块：按页面调用对应功能
 import { initTheme, bindThemeToggle } from './theme.js';
 import {
@@ -8,7 +7,6 @@ import {
     initErrorHandling
 } from './ui.js';
 import { initCopyButtons } from './copy.js';
-import { initServerStatus } from './status.js';
 import { isLoggedIn, initNavProfile } from './auth.js';
 
 function initHamburger() {
@@ -66,9 +64,9 @@ function init() {
 
     // 页面特定
     if (window.location.pathname.includes('status.html')) {
-        initServerStatus();
+        import('./status.js').then(m => m.initServerStatus());
     } else if (window.location.pathname.includes('downloads.html')) {
-        initDownloadContent();
+        import('./website.js').then(m => m.initDownloadContent());
         initDownloadsPage();
     }
 }

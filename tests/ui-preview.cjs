@@ -10,7 +10,11 @@ app.use('/api', (req,res)=>{
     if(req.method!=='GET')return res.status(405).json({error:'界面预览为只读，操作未提交'});
     const p=req.path;
     if(p==='/csrf-token')return res.json({csrfToken:'fixture-csrf'});
-    if(p==='/auth/me')return res.json({user});
+    const summary={pending:1,tickets:1,unread:1,favorites:0,queue:{requests:1,tickets:1}};
+    const overview={sessions:2,logins:1,bindings:[],summary};
+    if(p==='/auth/me')return res.json({user,overview});
+    if(p==='/auth/overview')return res.json(overview);
+    if(p==='/admin/overview')return res.json({user,stats:{total:users.length,admins:1,banned:1,twoFa:10},summary,backups:[]});
     if(p==='/auth/sessions')return res.json({sessions:[{id:2,userAgent:'Mozilla/5.0 (Macintosh)',ipAddress:'127.0.0.2',createdAt:'2026-10-27 11:00:00',isCurrent:false},{id:1,userAgent:'Mozilla/5.0 (Windows)',ipAddress:'127.0.0.1',createdAt:'2026-10-27 10:00:00',isCurrent:true}]});
     if(p==='/auth/login-history'){const page=Math.min(3,Math.max(1,Number(req.query.page)||1));const logs=Array.from({length:45},(_,i)=>({id:45-i,created_at:'2026-10-27 12:00:00',ip_address:'127.0.0.1',success:1,action:'login',detail:'示例记录 '+(45-i)}));return res.json({logs:logs.slice((page-1)*20,page*20),page,pages:3,total:45,pageSize:20});}
     if(p==='/auth/activity-log'){const page=Math.min(3,Math.max(1,Number(req.query.page)||1));const logs=Array.from({length:45},(_,i)=>({id:45-i,created_at:'2026-10-27 12:00:00',ip_address:'127.0.0.1',success:1,action:'login',detail:'示例记录 '+(45-i)}));return res.json({logs:logs.slice((page-1)*20,page*20),page,pages:3,total:45,pageSize:20});}
@@ -22,7 +26,12 @@ app.use('/api', (req,res)=>{
     if(p==='/community/tickets')return res.json({items:[{id:1,subject:'游戏账号绑定问题',category:'account',status:'open',updated_at:'2026-10-27 12:00:00',username:'PreviewPlayer',nickname:'示例玩家'}],total:1,page:1,pages:1,pageSize:20});
     if(p==='/community/tickets/1')return res.json({ticket:{id:1,subject:'游戏账号绑定问题',category:'account',status:'open'},messages:[{id:1,body:'输入绑定命令后尚未看到绑定状态，想请管理帮忙查看。',nickname:'示例玩家',is_staff:0,created_at:'2026-10-27 12:00:00'}],total:1,page:1,pages:1});
     if(p==='/community/notifications'||p==='/community/favorites')return res.json({items:[],total:0,page:1,pages:1,pageSize:20,unread:0});
-    if(p==='/admin/users')return res.json({users});
+    if(p==='/admin/users'){
+        const filtered=users.filter(u=>(!req.query.role||u.role===req.query.role)&&(!req.query.status||u.status===req.query.status)&&
+            [u.username,u.email,u.nickname].some(v=>v.toLowerCase().includes((req.query.q||'').toLowerCase())));
+        const pages=Math.max(1,Math.ceil(filtered.length/20)),page=Math.min(pages,Math.max(1,Number(req.query.page)||1));
+        return res.json({users:filtered.slice((page-1)*20,page*20),total:filtered.length,pages,page});
+    }
     if(p==='/admin/backups')return res.json({backups:[]});
     if(p==='/admin/settings')return res.json({settings:{game_api_key:{key:'game_api_key',description:'游戏插件接口密钥',isSecret:true,hasValue:true},server_address:{key:'server_address',value:'mc.ctfun.top',description:'服务器连接地址'}}});
     if(p==='/admin/smtp-config')return res.json({smtp:{host:'',port:587,secure:false,hasPass:false}});

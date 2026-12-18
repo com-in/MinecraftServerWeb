@@ -4,9 +4,14 @@ const element = (tag, text, className) => {const node=document.createElement(tag
 export async function initDownloadContent() {
     const list=document.querySelector('.download-list');if(!list)return;
     try {
-        const response=await fetch('/api/website',{cache:'no-store',signal:AbortSignal.timeout(5000)});
-        if(!response.ok)throw new Error();
-        const config=await response.json();
+        const inline = document.getElementById('website-config');
+        let config;
+        if (inline) config = JSON.parse(inline.textContent);
+        else {
+            const response = await fetch('/api/website',{cache:'no-store', signal:AbortSignal.timeout(5000)});
+            if (!response.ok) throw new Error();
+            config = await response.json();
+        }
         document.getElementById('download-page-title').textContent=config.downloadTitle;
         document.getElementById('download-page-subtitle').textContent=config.downloadSubtitle;
         const cards=config.cards.map(card=>{

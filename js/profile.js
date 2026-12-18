@@ -1,12 +1,15 @@
-import { getEnchantName, getItemName, getItemIconUrl } from './item-names.js';
-import { initCommunity } from './community.js';
+let getEnchantName, getItemName, getItemIconUrl;
+async function loadItemNames() {
+    ({ getEnchantName, getItemName, getItemIconUrl } = await import('./item-names.js'));
+}
+import { initCommunity } from './community-entry.js';
 import { initWorkspace, protectSubmit } from './workspace.js';
 
         import { initTheme, bindThemeToggle } from './theme.js';
         import { showToast, confirmAction as showConfirm, promptAction as showPrompt } from './feedback.js';
         import { sha256 } from './crypto.js';
         import {
-            isLoggedIn, initNavProfile, fetchProfile, changePassword, deleteAccount, logout, updateProfile,
+            authFetch, isLoggedIn, initNavProfile, fetchProfile, changePassword, deleteAccount, logout, updateProfile,
             setup2FA, enable2FA, disable2FA, sendVerification, verifyEmail,
             getSessions, revokeSession, getLoginHistory, getActivityLog,
             adminFetchUsers, adminChangeRole, adminBanUser, adminUnbanUser, adminResetPassword, adminUnlockUser, adminDeleteUser,
@@ -38,6 +41,7 @@ import { initWorkspace, protectSubmit } from './workspace.js';
             document.querySelector(`[data-page="${page}"]`).classList.add('active');
 
             if (page === 'overview') loadOverview();
+            else initialOverview = null;
             if (page === 'profile') loadProfileInfo();
             if (page === 'security') load2FAStatus();
             if (page === 'sessions') loadSessions();
@@ -110,11 +114,13 @@ import { initWorkspace, protectSubmit } from './workspace.js';
         });
 
         // ===== 加载用户数据 =====
+        let initialOverview;
         async function loadUser() {
             try {
-                currentUser = await fetchProfile();
+                currentUser = await fetchProfile(value => { initialOverview=value; });
                 updateSidebar(currentUser);
-                community.summary();
+                if (initialOverview) community.summary(initialOverview.summary);
+                else community.summary();
                 const initialPage = location.hash.slice(1);
                 switchPage(['overview','profile','mc','catalog','requests','tickets','notifications','security','sessions','logs'].includes(initialPage) ? initialPage : 'overview');
                 document.getElementById('workspace-state').hidden = true;
@@ -158,10 +164,15 @@ import { initWorkspace, protectSubmit } from './workspace.js';
             document.getElementById('ov-2fa').textContent = score + '分';
             document.getElementById('ov-2fa').style.color = ringColor;
 
-            Promise.allSettled([
-                getSessions().then(data => { document.getElementById('ov-sessions').textContent = data.sessions.length; }),
-                getLoginHistory().then(data => { document.getElementById('ov-logins').textContent = data.total ?? data.logs.length; })
-            ]);
+            const snapshot = initialOverview;
+            initialOverview = null;
+            try {
+                const data = snapshot || await authFetch('/api/auth/overview');
+                document.getElementById('ov-sessions').textContent = data.sessions;
+                document.getElementById('ov-logins').textContent = data.logins;
+                if (!snapshot) community.summary(data.summary);
+                loadGameBindings(data);
+            } catch (error) { showToast(error.message, {type:'error'}); }
 
             // 注册天数
             if (u.created_at) {
@@ -181,7 +192,7 @@ import { initWorkspace, protectSubmit } from './workspace.js';
 
             document.getElementById('bind-verify-link')?.addEventListener('click', () => openEmailVerify());
             document.getElementById('bind-2fa-link')?.addEventListener('click', () => switchPage('security'));
-            loadGameBindings();
+
 
         }
 
@@ -498,13 +509,13 @@ import { initWorkspace, protectSubmit } from './workspace.js';
             } catch (err) { errEl.textContent = err.message; }
         }));
 
-        async function loadGameBindings() {
+        async function loadGameBindings(snapshot) {
             try {
-                const data = await getGameBindings();
+                const data = snapshot || await getGameBindings();
                 const piGameEl = document.getElementById('pi-game');
                 if (data.bindings && data.bindings.length > 0) {
                     const names = data.bindings.map(b => b.game_username).join(', ');
-                    if (piGameEl) piGameEl.innerHTML = names;
+                    if (piGameEl) piGameEl.textContent = names;
                 } else {
                     if (piGameEl) piGameEl.innerHTML = '未绑定';
                 }
@@ -641,6 +652,7 @@ import { initWorkspace, protectSubmit } from './workspace.js';
         });
 
         async function openInventory(gameUsername) {
+            await loadItemNames();
             showOverlay();
             const panel = document.getElementById('inventory-panel');
             panel.style.display = '';
@@ -823,6 +835,7 @@ import { initWorkspace, protectSubmit } from './workspace.js';
         }
 
         async function loadMcInventory(gameUsername) {
+            await loadItemNames();
             const statsEl = document.getElementById('mc-inv-stats');
             statsEl.innerHTML = '<span style="opacity:0.5;font-size:0.8rem;">加载中...</span>';
             try {

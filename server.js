@@ -52,6 +52,8 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
+require('./middleware/assets').install(app);
+
 // 全局速率限制（所有 API 路由）
 const apiLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,   // 15 分钟
@@ -72,7 +74,11 @@ const loginLimiter = rateLimit({
 });
 
 // Body 解析
-app.use(express.json({ limit: '10mb' }));      // 10MB 以支持背包 .dat 同步
+app.post('/api/inventory/sync', (req,res,next) => {
+    if (!require('./middleware/game-key').verifyGameKey(req)) return res.sendStatus(403);
+    next();
+}, express.raw({type:'application/octet-stream',limit:'10mb'}), express.json({limit:'10mb'}));
+app.use(express.json({limit:'1mb'}));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 // XSS 清洗（跳过 inventory/sync，防止误伤 base64 数据）
 app.use('/api', (req, res, next) => {
@@ -86,6 +92,15 @@ app.get('/api/csrf-token', csrfTokenHandler);
 
 // API 速率限制
 app.use('/api', apiLimiter);
+app.use('/api', (req,res,next) => {res.set('Cache-Control','private, no-store');next();});
+app.get('/api/status', async (req,res) => {
+    try {
+        const value = await require('./models/status').getStatus();
+        res.set('Cache-Control','public, max-age=2').json(value);
+    } catch {
+        res.status(502).json({error:'状态服务暂时不可用'});
+    }
+});
 app.get('/api/website', (req,res) => { res.set('Cache-Control','no-store'); res.json(getWebsiteContent()); });
 
 // CSRF 校验：所有非只读的 /api 请求必须携带有效 CSRF Token
@@ -98,11 +113,7 @@ app.use('/api', (req, res, next) => {
     return csrfProtect(req, res, next);
 });
 
-// 静态资源分级缓存：
-//  - HTML           不缓存（源码更新后浏览器立即拉到新版本）
-//  - CSS / 字体      长缓存（所有引用均带 ?v= 版本号，升级时改版本号即失效）
-//  - JS / MJS        1 天缓存 + 必须重新校验（多数模块无版本号，需兼顾更新及时性）
-//  - 图片            7 天缓存 + 必须重新校验
+// 哈希资源由 middleware/assets.js 长期缓存，未版本化脚本与样式需重新校验。
 function setStaticCacheHeaders(res, filePath) {
     if (filePath.endsWith('.html')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -111,14 +122,14 @@ function setStaticCacheHeaders(res, filePath) {
         return;
     }
     const ext = path.extname(filePath).toLowerCase();
-    const longCache = ['.css', '.woff', '.woff2', '.ttf', '.otf', '.eot', '.svg'];
+    const longCache = [ '.woff', '.woff2', '.ttf', '.otf', '.eot', '.svg'];
     const imageCache = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.avif', '.bmp'];
 
     if (longCache.includes(ext)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     } else if (imageCache.includes(ext)) {
         res.setHeader('Cache-Control', 'public, max-age=604800, must-revalidate');
-    } else if (ext === '.js' || ext === '.mjs') {
+    } else if (ext === '.css' || ext === '.js' || ext === '.mjs') {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
     }
 }
@@ -190,6 +201,10 @@ app.use((err, req, res, next) => {
 // 启动
 async function start() {
     await getDb();
+    setInterval(() => {
+        try { require('./models/db').pruneExpired(); }
+        catch (error) { console.error('[maintenance]', error.message); }
+    }, 15*60*1000).unref();
     app.listen(PORT, () => {
         console.log(`GCMC 服务器已启动: http://localhost:${PORT}`);
     });

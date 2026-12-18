@@ -78,7 +78,7 @@ function resetCsrfToken() { csrfToken = null; }
 
 export async function authFetch(url, options = {}) {
     const token = getToken();
-    const csrf = await getCsrfToken();
+    const csrf = /^(GET|HEAD|OPTIONS)$/i.test(options.method || 'GET') ? null : await getCsrfToken();
     const headers = { 'Content-Type': 'application/json', ...options.headers };
     if (token) headers['Authorization'] = `Bearer ${token}`;
     if (csrf) headers['X-CSRF-Token'] = csrf;
@@ -144,9 +144,10 @@ export function logout() {
     window.location.href = '/login.html';
 }
 
-export async function fetchProfile() {
-    const data = await authFetch(`${API_BASE}/me`, { method: 'GET' });
+export async function fetchProfile(onOverview) {
+    const data = await authFetch(API_BASE+'/me'+(onOverview ? '?overview=1' : ''), { method: 'GET' });
     setCurrentUser(data.user);
+    if (onOverview) onOverview(data.overview);
     return data.user;
 }
 

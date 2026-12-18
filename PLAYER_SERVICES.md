@@ -11,7 +11,7 @@
 
 验证：在项目根目录运行 `npm test`。测试使用临时数据库，不修改实际账号。`node tests/ui-preview.cjs` 提供端口 3001 的只读示例界面，不能用于生产部署。
 
-WebBind 1.4 源码已移除每日福利命令。部署前请重新构建插件，按 README 设置密钥并在游戏服替换 JAR 后重启。
+WebBind 1.5 源码已移除每日福利命令。部署前请重新构建插件，按 README 设置密钥并在游戏服替换 JAR 后重启。
 
 官方接口文档：
 - https://docs.modrinth.com/api/

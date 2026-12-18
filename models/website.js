@@ -24,9 +24,16 @@ function validate(value) {
         return { title:field(card.title,100,'卡片标题'),badge:field(card.badge,30,'标签',false),description:field(card.description,3000,'卡片说明',false),buttonText:field(card.buttonText,50,'按钮文字'),url };
     }) };
 }
+let cachedRaw, cachedContent;
 function getWebsiteContent() {
-    try { const raw=settingsStmts.get(KEY); return raw ? validate(JSON.parse(raw)) : structuredClone(defaults); }
-    catch { return structuredClone(defaults); }
+    try {
+        const raw = settingsStmts.get(KEY);
+        if (!cachedContent || raw !== cachedRaw) {
+            cachedContent = raw ? validate(JSON.parse(raw)) : defaults;
+            cachedRaw = raw;
+        }
+        return cachedContent;
+    } catch { return defaults; }
 }
 function saveWebsiteContent(value) {
     const content=validate(value);

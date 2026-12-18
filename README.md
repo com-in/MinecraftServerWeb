@@ -24,13 +24,23 @@ Install the JAR on the Minecraft server, configure URLs and the key there, then 
 
 ## Storage and upgrades
 
-Stop the previous server before upgrading. Save a private copy of data/, uploads/ and .env. Existing SQLite databases at data/ctmc.db migrate on startup. The application uses SQLite rollback journaling with full synchronization. Run one server process and keep the database on local storage.
+Stop the previous server before upgrading. Save a private copy of data/, uploads/ and .env. Existing SQLite databases at data/ctmc.db migrate on startup. The application defaults to SQLite WAL with full synchronization. Set SQLITE_JOURNAL=DELETE for rollback journaling. Never copy only the main database file from a running server. Run one server process and keep the database on local storage.
 
 Use the admin panel to export or restore a trusted database snapshot. A restore creates a safety copy, checks the candidate and migrates it before replacing the live database. Snapshots contain sensitive account and mail configuration. They exclude avatar uploads, environment variables and data/.secrets. Back up those files separately.
 
+## Performance and deployment
+
+See [Performance measurements](PERFORMANCE.md) for benchmark conditions and results. Deploy the website before WebBind 1.5. This release accepts both legacy JSON and binary inventory batches. WebBind 1.5 requires the new website. Update both sides before rolling back the server. Back up the database before upgrading.
+
+Use a local disk for SQLite. The service checks for expired sessions and verification codes every 15 minutes. LOG_ARCHIVE_DAYS is optional. When configured, records older than that number of days move to login_logs_archive and activity_logs_archive in the same database, in batches of up to 500 per table. The default keeps all history visible. Archives remain in backups.
+
+Restart Node after deploying static changes. The server computes a release hash for JS, CSS and fonts. To update icon coverage, run python scripts/subset-icons.py with FontTools and Brotli installed and commit the generated subsets. Include runtime-generated icon names in the extra list. Keep the original Font Awesome license notices.
+
+An optional [Caddy example](deploy/Caddyfile.example) terminates HTTPS and enables HTTP/2 and HTTP/3. Replace the upstream port if required. A CDN can cache /assets/* on the same domain when honoring Cache-Control and Vary. Exclude HTML, uploads and API paths. Forward Accept-Encoding. Do not expose the repository as a static directory. Status polling now uses a shared 10-second snapshot. Allow outbound access to api.mcstatus.io and api.mcsrvstat.us.
+
 ## Verification
 
-Run `npm test` for the regression suite. On Windows with Edge installed, run `node tests/website-browser.cjs` for the editor and download page browser test.
+Run `npm test` for the regression suite. On Windows with Edge installed, run `node tests/website-browser.cjs` for the editor and download page browser test. Run node tests/performance-regression.cjs --browser for the isolated login, player, admin and status checks.
 
 ## License
 

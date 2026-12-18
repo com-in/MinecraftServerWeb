@@ -25,7 +25,7 @@ setInterval(() => {
     for (const [key, val] of verifyCodes) {
         if (val.expiresAt < now) verifyCodes.delete(key);
     }
-}, 60000);
+}, 60000).unref();
 
 /**
  * POST /api/game/verify-code

@@ -11,8 +11,6 @@
     <meta name="theme-color" content="#286449">
     <link rel="canonical" href="https://mc.acmcdev.top/downloads.html">
     <link rel="icon" type="image/png" href="images/server-icon.png">
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
-    <link rel="dns-prefetch" href="https://api.mcstatus.io">
     <!-- Open Graph -->
     <meta property="og:title" content="整合包下载 - GCMC">
     <meta property="og:description" content="获取 GCMC 纯公益机械动力服务器整合包，了解安装与联机步骤。">
@@ -28,16 +26,16 @@
     <meta name="twitter:image" content="https://mc.acmcdev.top/images/server-icon.png">
     <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
     <script>(function(){try{if(localStorage.getItem('ctmc_token')){document.documentElement.classList.add('authed');}}catch(e){}})();</script>
-    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
-    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="vendor/fontawesome/css/site.css">
     <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+    <link rel="modulepreload" href="js/website.js">
 </head>
 <body>
     <!-- 导航栏 -->
     <nav class="navbar">
         <div class="nav-container">
             <a href="index.html" class="nav-logo">
-                <img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image" width="34" height="34">
                 <span class="nav-wordmark">Golden<em>Carrot</em>MC</span>
             </a>
 
@@ -142,7 +140,7 @@
     <footer class="footer">
         <div class="footer-inner">
             <div class="footer-brand">
-                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo" width="48" height="48" loading="lazy">
                 <h3>GCMC Create</h3>
                 <p>纯公益机械动力服务器</p>
                 <p>让齿轮转动，让创意生长。</p>

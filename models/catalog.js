@@ -8,7 +8,12 @@ function projectId(source, id) {
     if ((source === 'modrinth' && pieces.length !== 1) || (source === 'hangar' && pieces.length !== 2) || pieces.some(piece => !slugPattern.test(piece) || piece === '.' || piece === '..')) throw fail(400,'项目编号格式无效');
     return pieces.map(encodeURIComponent).join('/');
 }
-async function getJson(url) {
+const pending = new Map();
+function getJson(url) {
+    if (!pending.has(url)) pending.set(url, loadJson(url).finally(() => pending.delete(url)));
+    return pending.get(url);
+}
+async function loadJson(url) {
     const cached = cache.get(url);
     if (cached && cached.expires > Date.now()) return cached.data;
     const controller = new AbortController();

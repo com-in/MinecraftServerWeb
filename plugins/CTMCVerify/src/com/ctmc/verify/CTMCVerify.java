@@ -1,7 +1,6 @@
 package com.ctmc.verify;
 
 import org.bukkit.Bukkit;
-import org.bukkit.World;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -37,7 +36,7 @@ public class CTMCVerify extends JavaPlugin implements Listener {
         getServer().getPluginManager().registerEvents(this, this);
         startInventorySync();
 
-        getLogger().info("WebBind v1.3 已启用 - DAT 文件推送模式");
+        getLogger().info("WebBind v1.5 已启用 - DAT 文件推送模式");
         getLogger().info("  背包同步: " + syncUrl + " (每 " + syncInterval + " 秒)");
     }
 
@@ -54,141 +53,116 @@ public class CTMCVerify extends JavaPlugin implements Listener {
         Bukkit.getScheduler().runTaskLater(this, () -> syncPlayerDat(player), 20L);
     }
 
-    // 定时同步所有在线玩家
+    private record Snapshot(UUID id, String name, Path path) {}
+    private record Sent(String digest, long time) {}
+    private final Map<UUID, Snapshot> pending = new LinkedHashMap<>();
+    private final Map<UUID, Sent> confirmed = new java.util.concurrent.ConcurrentHashMap<>();
+    private boolean busy;
+    private org.bukkit.scheduler.BukkitTask timer;
+
+    // Bukkit state and queue are accessed only on the server thread.
+    private void enqueue(Player player, boolean force) {
+        if (syncUrl.isBlank() || apiKey.length()<32) return;
+        UUID id = player.getUniqueId();
+        Path file = Bukkit.getWorlds().get(0).getWorldFolder().toPath()
+            .resolve("playerdata").resolve(id + ".dat");
+        if (force) confirmed.remove(id);
+        pending.put(id, new Snapshot(id,player.getName(),file));
+    }
+
     private void startInventorySync() {
+        if (timer != null) timer.cancel();
         long ticks = syncInterval * 20L;
-        Bukkit.getScheduler().runTaskTimer(this, () -> {
-            if (syncUrl == null || syncUrl.isEmpty()) return;
-
-            Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
-                Collection<? extends Player> players = Bukkit.getOnlinePlayers();
-                if (players.isEmpty()) return;
-
-                StringBuilder sb = new StringBuilder();
-                sb.append("{\"players\":[");
-                int count = 0;
-
-                for (Player p : players) {
-                    String b64 = readDatFile(p);
-                    if (b64 == null) continue;
-                    if (count > 0) sb.append(",");
-                    sb.append("{\"uuid\":\"")
-                      .append(escapeJson(p.getUniqueId().toString()))
-                      .append("\",\"name\":\"")
-                      .append(escapeJson(p.getName()))
-                      .append("\",\"datFile\":\"")
-                      .append(b64)
-                      .append("\"}");
-                    count++;
-                }
-                sb.append("]}");
-
-                if (count == 0) return;
-
-                try {
-                    int status = postJson(syncUrl, sb.toString());
-                    if (status >= 200 && status < 300) {
-                        getLogger().info("[背包同步] 已上报 " + count + " 个玩家 .dat");
-                    } else {
-                        getLogger().warning("[背包同步] 上报失败，HTTP " + status);
-                    }
-                } catch (Exception e) {
-                    getLogger().warning("[背包同步] 网络错误: " + e.getMessage());
-                }
-            });
-        }, 100L, ticks);
+        timer = Bukkit.getScheduler().runTaskTimer(this, () -> {
+            for (Player player : Bukkit.getOnlinePlayers()) enqueue(player,false);
+            drain();
+        }, ticks, ticks);
     }
 
     private void syncPlayerDat(Player player) {
-        if (syncUrl == null || syncUrl.isEmpty()) return;
+        enqueue(player,true);
+        drain();
+    }
 
+    private void drain() {
+        if (busy || pending.isEmpty() || syncUrl.isBlank() || apiKey.length()<32) return;
+        var work = new ArrayList<>(pending.values());
+        pending.clear();
+        busy = true;
+        final String url=syncUrl, key=apiKey;
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
-            String b64 = readDatFile(player);
-            if (b64 == null) return;
-
-            String json = "{\"players\":[{\"uuid\":\""
-                + escapeJson(player.getUniqueId().toString())
-                + "\",\"name\":\""
-                + escapeJson(player.getName())
-                + "\",\"datFile\":\""
-                + b64 + "\"}]}";
-
+            List<Snapshot> failed = new ArrayList<>();
             try {
-                postJson(syncUrl, json);
-            } catch (Exception e) {
-                getLogger().warning("[背包同步] 退出推送失败 (" + player.getName() + "): " + e.getMessage());
+                long now=System.currentTimeMillis();
+                confirmed.values().removeIf(entry -> now-entry.time() >= 1800000L);
+                var buffer = new ByteArrayOutputStream();
+                var out = new DataOutputStream(buffer);
+                Map<Snapshot,Sent> batch = new LinkedHashMap<>();
+                for (Snapshot item : work) {
+                    try {
+                        if (!Files.isRegularFile(item.path()) || Files.size(item.path())>9*1024*1024) {
+                            failed.add(item);
+                            continue;
+                        }
+                        byte[] data=Files.readAllBytes(item.path());
+                        byte[] name=item.name().getBytes(StandardCharsets.UTF_8);
+                        String digest=url+":"+item.name()+":"+HexFormat.of().formatHex(
+                            java.security.MessageDigest.getInstance("SHA-256").digest(data));
+                        Sent previous=confirmed.get(item.id());
+                        if (previous!=null && previous.digest().equals(digest)) continue;
+                        if (batch.size()>=32 || buffer.size()+data.length+name.length+41>10*1024*1024)
+                            upload(url,key,buffer,batch,failed);
+                        out.writeBytes(item.id().toString());
+                        out.writeByte(name.length);
+                        out.write(name);
+                        out.writeInt(data.length);
+                        out.write(data);
+                        batch.put(item,new Sent(digest,now));
+                    } catch (Exception error) {
+                        failed.add(item);
+                    }
+                }
+                upload(url,key,buffer,batch,failed);
+            } finally {
+                Bukkit.getScheduler().runTask(this, () -> {
+                    busy=false;
+                    if (!failed.isEmpty()) getLogger().warning("背包同步待重试: "+failed.size());
+                    boolean queued = !pending.isEmpty();
+                    for (Snapshot item:failed) pending.putIfAbsent(item.id(),item);
+                    if (queued) drain();
+                });
             }
         });
     }
 
-    // 同步版（插件关闭时使用，确保数据被发送）
-    private void syncPlayerDatSync(Player player) {
-        if (syncUrl == null || syncUrl.isEmpty()) return;
-
-        String b64 = readDatFile(player);
-        if (b64 == null) return;
-
-        String json = "{\"players\":[{\"uuid\":\""
-            + escapeJson(player.getUniqueId().toString())
-            + "\",\"name\":\""
-            + escapeJson(player.getName())
-            + "\",\"datFile\":\""
-            + b64 + "\"}]}";
-
+    private void upload(String url,String key,ByteArrayOutputStream bytes,
+                        Map<Snapshot,Sent> batch,List<Snapshot> failed) {
+        if (batch.isEmpty()) return;
+        HttpURLConnection connection=null;
         try {
-            int status = postJson(syncUrl, json);
-            if (status >= 200 && status < 300) {
-                getLogger().info("[背包同步] 关闭前已推送 " + player.getName() + " 的 .dat");
-            } else {
-                getLogger().warning("[背包同步] 关闭前推送失败 (" + player.getName() + "): HTTP " + status);
+            connection=(HttpURLConnection)new URL(url).openConnection();
+            connection.setInstanceFollowRedirects(false);
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(15000);
+            connection.setRequestMethod("POST");
+            connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type","application/octet-stream");
+            connection.setRequestProperty("X-API-Key",key);
+            connection.setFixedLengthStreamingMode(bytes.size());
+            try (OutputStream stream=connection.getOutputStream()) {bytes.writeTo(stream);}
+            if (connection.getResponseCode()!=200) throw new IOException("Upload rejected");
+            try (InputStream stream=connection.getInputStream()) {
+                String result=new String(stream.readNBytes(4096),StandardCharsets.UTF_8);
+                if (extractJsonInt(result,"synced")!=batch.size()) throw new IOException("Partial batch");
             }
-        } catch (Exception e) {
-            getLogger().warning("[背包同步] 关闭前推送失败 (" + player.getName() + "): " + e.getMessage());
+            batch.forEach((item,state)->confirmed.put(item.id(),state));
+        } catch (IOException error) {
+            failed.addAll(batch.keySet());
+        } finally {
+            if (connection!=null) connection.disconnect();
+            batch.clear();
+            bytes.reset();
         }
-    }
-
-    // 读取玩家 .dat 文件，base64 编码（始终读取主世界 playerdata）
-    private String readDatFile(Player player) {
-        try {
-            // 无论玩家在哪个世界，.dat 都在主世界的 playerdata 目录下
-            World mainWorld = Bukkit.getWorlds().get(0);
-            Path datPath = mainWorld.getWorldFolder().toPath()
-                .resolve("playerdata")
-                .resolve(player.getUniqueId() + ".dat");
-
-            File f = datPath.toFile();
-            if (!f.exists()) return null;
-
-            byte[] bytes = Files.readAllBytes(datPath);
-            return Base64.getEncoder().encodeToString(bytes);
-        } catch (Exception e) {
-            getLogger().warning("读取 " + player.getName() + " 的 .dat 失败: " + e.getMessage());
-            return null;
-        }
-    }
-
-    private int postJson(String urlStr, String json) throws Exception {
-        URL url = new URL(urlStr);
-        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-        conn.setRequestMethod("POST");
-        conn.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-        conn.setInstanceFollowRedirects(false);
-        conn.setRequestProperty("X-API-Key", apiKey);
-        conn.setDoOutput(true);
-        conn.setConnectTimeout(5000);
-        conn.setReadTimeout(5000);
-
-        try (OutputStream os = conn.getOutputStream()) {
-            os.write(json.getBytes(StandardCharsets.UTF_8));
-            os.flush();
-        }
-        return conn.getResponseCode();
-    }
-
-    private String escapeJson(String s) {
-        if (s == null) return "";
-        return s.replace("\\", "\\\\").replace("\"", "\\\"")
-                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
     }
 
     // ===== 绑定命令 =====
@@ -200,6 +174,8 @@ public class CTMCVerify extends JavaPlugin implements Listener {
             apiKey = getConfig().getString("api-key", "");
             syncUrl = getConfig().getString("sync-url", "http://localhost:3000/api/inventory/sync");
             syncInterval = Math.max(10, getConfig().getInt("sync-interval", 60));
+            confirmed.clear();
+            startInventorySync();
             sender.sendMessage("§a[WebBind] 配置已重载");
             sender.sendMessage("§7  API地址: " + apiUrl);
             sender.sendMessage("§7  同步间隔: " + syncInterval + "秒");
@@ -237,19 +213,21 @@ public class CTMCVerify extends JavaPlugin implements Listener {
         }
 
         player.sendMessage("§e正在验证...");
+        final String playerName=player.getName(), playerId=player.getUniqueId().toString();
+        final String endpoint=apiUrl, secret=apiKey;
 
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             try {
-                String urlStr = apiUrl
+                String urlStr = endpoint
                     + "?code=" + URLEncoder.encode(code, "UTF-8")
-                    + "&playerName=" + URLEncoder.encode(player.getName(), "UTF-8")
-                    + "&uuid=" + URLEncoder.encode(player.getUniqueId().toString(), "UTF-8");
+                    + "&playerName=" + URLEncoder.encode(playerName, "UTF-8")
+                    + "&uuid=" + URLEncoder.encode(playerId, "UTF-8");
 
                 URL urlObj = new URL(urlStr);
                 HttpURLConnection conn = (HttpURLConnection) urlObj.openConnection();
                 conn.setRequestMethod("GET");
                 conn.setInstanceFollowRedirects(false);
-                conn.setRequestProperty("X-API-Key", apiKey);
+                conn.setRequestProperty("X-API-Key", secret);
                 conn.setConnectTimeout(5000);
                 conn.setReadTimeout(5000);
 
@@ -270,7 +248,7 @@ public class CTMCVerify extends JavaPlugin implements Listener {
                 conn.disconnect();
 
                 final String respStr = response.toString();
-                getLogger().info("[绑定] HTTP " + status + " 响应: " + respStr);
+                getLogger().fine("[绑定] HTTP " + status);
 
                 // 回到主线程处理 UI
                 Bukkit.getScheduler().runTask(CTMCVerify.this, () -> {
