@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GCMC - 我的世界纯公益机械动力服务器</title>
+    <meta name="description" content="GCMC Create 是一个纯公益 Minecraft 模组服务器，包含机械动力、森罗物语、农夫乐事、TACZ 与灾变，一起体验自动化、田园生活与战斗冒险。加入 QQ 群获取配套整合包。">
+    <meta name="keywords" content="GCMC, GoldenCarrotMC, Minecraft, 纯公益服务器, 机械动力, 森罗物语, 农夫乐事, TACZ, 灾变, 整合包, QQ 群">
+    <meta name="author" content="GCMC 团队">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#286449">
+    <link rel="canonical" href="https://mc.acmcdev.top/">
+    <link rel="icon" type="image/png" href="images/server-icon.png">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="preload" href="vendor/fontawesome/css/all.min.css" as="style">
+    <link rel="dns-prefetch" href="https://api.mcstatus.io">
+    <!-- Open Graph -->
+    <meta property="og:title" content="GCMC - 我的世界纯公益机械动力服务器">
+    <meta property="og:description" content="GCMC Create 是一个纯公益 Minecraft 模组服务器，包含机械动力、森罗物语、农夫乐事、TACZ 与灾变，一起体验自动化、田园生活与战斗冒险。加入 QQ 群获取配套整合包。">
+    <meta property="og:image" content="https://mc.acmcdev.top/images/server-icon.png">
+    <meta property="og:url" content="https://mc.acmcdev.top/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GCMC">
+    <meta property="og:locale" content="zh_CN">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="GCMC - 我的世界纯公益机械动力服务器">
+    <meta name="twitter:description" content="GCMC Create 是一个纯公益 Minecraft 模组服务器，包含机械动力、森罗物语、农夫乐事、TACZ 与灾变，一起体验自动化、田园生活与战斗冒险。加入 QQ 群获取配套整合包。">
+    <meta name="twitter:image" content="https://mc.acmcdev.top/images/server-icon.png">
+    <!-- JSON-LD 结构化数据 -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "GCMC",
+        "alternateName": ["GCMC 纯公益机械动力服务器"],
+        "url": "https://mc.acmcdev.top",
+        "logo": "https://mc.acmcdev.top/images/server-icon.png",
+        "description": "Minecraft 我的世界纯公益机械动力服务器社区",
+        "foundingDate": "2020",
+        "sameAs": [
+            "https://qm.qq.com/q/tyWi6ROzTy",
+            "https://github.com/com-in/MinecraftServerWeb"
+        ]
+    }
+    </script>
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
+    <script>(function(){try{if(localStorage.getItem('ctmc_token')){document.documentElement.classList.add('authed');}}catch(e){}})();</script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <span class="nav-wordmark">Golden<em>Carrot</em>MC</span>
+            </a>
+
+            <button class="hamburger" id="hamburger-btn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link active" data-page="home">首页</a></li>
+                <li><a href="status.html" class="nav-link" data-page="status">服务器状态</a></li>
+                <li><a href="downloads.html" class="nav-link" data-page="downloads">整合包下载</a></li>
+                <li><a href="about.html" class="nav-link" data-page="about">关于我们</a></li>
+                <li id="nav-login"><a href="login.html" class="nav-link nav-account" title="账号"><i class="fas fa-right-to-bracket"></i><span class="account-label">账号</span></a></li>
+                <li id="nav-profile" style="display:none;"><a href="login.html" class="nav-link profile-nav">个人中心</a></li>
+            </ul>
+
+            <div class="theme-toggle">
+                <button id="theme-toggle-btn" aria-label="切换主题">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+        <!-- 首页 -->
+        <section id="home" class="page active">
+            <div class="hero-section">
+                <div class="hero-content">
+                    <div class="hero-eyebrow"><img src="images/mc-items/golden_carrot.png" alt=""> GOLDENCARROT MC · 纯公益机械动力社区</div>
+                    <h1>方块世界，新的日常。</h1>
+                    <p>在 GoldenCarrotMC，建造一处小家，探索未知的远方。<br>在纯公益的社区里，建工厂、种田做饭，或和朋友一起迎接战斗与冒险。</p>
+                    <div class="hero-actions">
+                        <a href="status.html" class="hero-btn">
+                            <i class="fas fa-server"></i>
+                            <span>查看服务器状态</span>
+                        </a>
+                        <a href="downloads.html" class="hero-btn secondary">
+                            <i class="fas fa-download"></i>
+                            <span>下载整合包</span>
+                        </a>
+                    </div>
+                    <div class="hero-meta"><span><i class="fas fa-cube"></i> 机械动力生存</span><span><i class="fas fa-heart"></i> 纯公益服务器</span><span><i class="fas fa-server"></i> mc.ctfun.top</span></div>
+                </div>
+            </div>
+
+            <div class="features-section">
+                <h2>纯公益机械动力服务器特色</h2>
+                <div class="features-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-cube"></i></div>
+                        <h3>机械动力</h3>
+                        <p>机械动力打造自动化产线；森罗物语与农夫乐事带来田园和烹饪，TACZ 与灾变拓展战斗冒险</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-code-branch"></i></div>
+                        <h3>整合包联机</h3>
+                        <p>请使用与服务器匹配的游戏版本、模组加载器和整合包加入游戏</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-bolt"></i></div>
+                        <h3>稳定性能</h3>
+                        <p>服务端深度优化与 GCMC 调优版整合包加持，低延迟、零卡顿，畅快游戏</p>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon"><i class="fas fa-users"></i></div>
+                        <h3>友好社群</h3>
+                        <p>加入「GCMC Create服务器」QQ群，与玩家一起交流机械动力玩法，获取服务器公告与整合包</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="join-section">
+                <div class="join-container">
+                    <div class="join-text">
+                        <h2>立即加入我们</h2>
+                        <p>安装服务器对应的整合包后，复制地址并在多人游戏中添加服务器，开启你的机械动力之旅！</p>
+                    </div>
+                    <div class="join-action">
+                        <button class="join-btn" data-copy="mc.ctfun.top">
+                            <i class="fas fa-copy"></i> 复制服务器地址
+                        </button>
+                        <div class="server-address">
+                            <i class="fas fa-server"></i>
+                            <span>mc.ctfun.top</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <h3>GCMC Create</h3>
+                <p>纯公益机械动力服务器</p>
+                <p>让齿轮转动，让创意生长。</p>
+            </div>
+            <div class="footer-cols">
+                <div class="footer-col">
+                    <h4>导航</h4>
+                    <ul>
+                        <li><a href="index.html">首页</a></li>
+                        <li><a href="status.html">状态</a></li>
+                        <li><a href="downloads.html">下载</a></li>
+                        <li><a href="about.html">关于</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>加入</h4>
+                    <ul>
+                        <li><a href="#" data-copy="mc.ctfun.top" aria-label="复制服务器地址 mc.ctfun.top">复制地址</a></li>
+                        <li><a href="downloads.html">客户端</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">QQ群</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>交流</h4>
+                    <ul>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">群聊</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">反馈</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 GoldenCarrotMC · 纯公益社区</span>
+            <span>非 Minecraft 官方服务器，与 Mojang Studios 和 Microsoft 无关联</span>
+        </div>
+    </footer>
+
+    <script type="module" src="js/main.js?v=20261027-create"></script>
+</body>
+</html>

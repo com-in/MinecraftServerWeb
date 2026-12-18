@@ -1,0 +1,38 @@
+node_modules/
+/data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite*
+*.pem
+*.key
+*.pfx
+*.jar
+*.class
+/%AppData%/
+/google*.html
+/CNAME
+/dom_dump.txt
+/check_*.js
+/check_*.ps1
+/find_browser.ps1
+/icon_test*.html
+plugins/CTMCVerify/stubs_full/
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+
+# 插件相关（部署 MC 时单独处理）
+plugins/CTMCVerify/build/
+plugins/CTMCVerify/staging/
+plugins/CTMCVerify/stubs/
+
+# 系统文件
+Thumbs.db
+.DS_Store
+*.log
+
+# IDE
+.vscode/
+.idea/

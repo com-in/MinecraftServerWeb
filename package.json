@@ -1,0 +1,31 @@
+{
+  "name": "GCMC-web",
+  "version": "1.0.0",
+  "description": "GCMC 我的世界原版生存服 - 含账号系统",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "node tests/regression.cjs && node tests/workspace-regression.cjs && node tests/catalog-regression.cjs && node tests/mailer-regression.cjs"
+  },
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.22.0"
+  },
+  "dependencies": {
+    "@otplib/plugin-crypto": "^12.0.1",
+    "@otplib/plugin-thirty-two": "^12.0.1",
+    "@otplib/preset-default": "^12.0.1",
+    "altcha-lib": "^2.4.0",
+    "bcryptjs": "^2.4.3",
+    "express": "^4.21.0",
+    "express-rate-limit": "^8.6.0",
+    "helmet": "^8.3.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.2.0",
+    "nodemailer": "^9.0.3",
+    "otplib": "^13.4.1",
+    "prismarine-nbt": "^2.8.0",
+    "qrcode": "^1.5.4"
+  }
+}

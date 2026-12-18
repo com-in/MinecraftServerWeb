@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - GCMC</title>
+    <meta name="description" content="GCMC 管理员后台">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#286449">
+    <link rel="icon" type="image/png" href="images/server-icon.png">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+    <link rel="stylesheet" href="css/auth.css?v=20261027-2">
+    <link rel="stylesheet" href="css/admin.css?v=20261027-2">
+    <link rel="stylesheet" href="css/workspace.css?v=20261027-sidebar-1">
+    <link rel="stylesheet" href="css/community.css?v=20261027-community-5">
+</head>
+<body class="workspace-page admin-workspace">
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <span class="nav-wordmark">Golden<em>Carrot</em>MC</span></a>
+            <button class="hamburger" id="hamburger-btn" aria-label="菜单"><span></span><span></span><span></span></button>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">首页</a></li>
+                <li id="nav-profile"><a href="profile.html" class="nav-link">个人中心</a></li>
+                <li><a href="admin.html" class="nav-link active">管理后台</a></li>
+                <li><a href="#" id="nav-logout" class="nav-link">退出登录</a></li>
+            </ul>
+            <div class="theme-toggle"><button id="theme-toggle-btn" aria-label="切换主题"><i class="fas fa-moon"></i></button></div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="admin-wrap">
+            <!-- 侧边栏导航 -->
+            <aside class="admin-sidebar" aria-label="后台导航"><div class="workspace-sidebar-brand"><span class="workspace-eyebrow">ADMIN CONSOLE</span><strong>社区管理</strong><small id="admin-operator">管理员</small></div>
+                <button type="button" class="admin-nav-item active" data-tab="overview"><i class="fas fa-gauge-high"></i> 概览</button>
+                <button type="button" class="admin-nav-item" data-tab="users"><i class="fas fa-users"></i> 用户管理</button>
+                <button type="button" class="admin-nav-item" data-tab="settings"><i class="fas fa-sliders"></i> 系统设置</button>
+                <button type="button" class="admin-nav-item" data-tab="backups"><i class="fas fa-database"></i> 数据备份</button>
+                <button type="button" class="admin-nav-item" data-tab="requests"><i class="fas fa-puzzle-piece"></i> 添加申请 <span id="staff-request-badge" class="community-unread" hidden></span></button>
+                <button type="button" class="admin-nav-item" data-tab="tickets"><i class="fas fa-headset"></i> 工单管理 <span id="staff-ticket-badge" class="community-unread" hidden></span></button>
+            </aside>
+
+            <!-- 内容区 -->
+            <div class="admin-content"><header class="workspace-heading"><div><p class="workspace-eyebrow">GCMC CREATE</p><h1>管理工作台</h1><p>用户、服务配置与备份，集中管理。</p></div><a class="workspace-chip" href="profile.html">个人中心 ↗</a></header>
+
+                <!-- 全局消息 -->
+                <div class="admin-msg" id="admin-msg" role="status" aria-live="polite"></div>
+
+                <!-- 概览 -->
+                <section class="admin-tab active" id="tab-overview"><div id="staff-community-summary" class="community-summary"></div>
+                    <div class="admin-section-head">
+                        <div>
+                            <h2>概览</h2>
+                            <p>平台运行状态与关键数据一览</p>
+                        </div>
+                        <button type="button" class="auth-btn secondary" id="ov-refresh-btn"><i class="fas fa-sync-alt"></i> 刷新</button>
+                    </div>
+
+                    <div class="stat-grid">
+                        <div class="stat-card"><div class="stat-icon blue"><i class="fas fa-user"></i></div><div><div class="stat-num" id="ov-total">-</div><div class="stat-label">总用户</div></div></div>
+                        <div class="stat-card"><div class="stat-icon green"><i class="fas fa-crown"></i></div><div><div class="stat-num" id="ov-admin">-</div><div class="stat-label">管理员</div></div></div>
+                        <div class="stat-card"><div class="stat-icon red"><i class="fas fa-xmark"></i></div><div><div class="stat-num" id="ov-banned">-</div><div class="stat-label">已封禁</div></div></div>
+                        <div class="stat-card"><div class="stat-icon orange"><i class="fas fa-key"></i></div><div><div class="stat-num" id="ov-2fa">-</div><div class="stat-label">已启用2FA</div></div></div>
+                    </div>
+
+                    <div class="admin-card" style="margin-bottom:1.25rem;">
+                        <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-bolt"></i> 快捷操作</h3>
+                        <div class="admin-toolbar">
+                            <button type="button" class="auth-btn" data-go-tab="users"><i class="fas fa-users-gear"></i> 用户管理</button>
+                            <button type="button" class="auth-btn secondary" data-go-tab="backups"><i class="fas fa-download"></i> 立即备份</button>
+                            <button type="button" class="auth-btn secondary" data-go-tab="settings"><i class="fas fa-gears"></i> 系统设置</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-box-archive"></i> 最近备份</h3>
+                        <div id="ov-backup-list"><p class="loading-line">加载中…</p></div>
+                    </div>
+                </section>
+
+<section class="admin-tab" id="tab-requests"><div class="admin-section-head"><div><h2>添加申请</h2><p>审核玩家提出的 Mod 与插件申请，记录处理说明。</p></div></div><div class="community-toolbar"><select id="staff-request-filter" aria-label="申请状态"><option value="pending">待审核</option><option value="">全部状态</option><option value="approved">已通过</option><option value="rejected">未通过</option><option value="installed">已添加</option><option value="cancelled">已撤回</option></select><button type="button" class="auth-btn secondary" id="staff-requests-refresh">刷新</button></div><div class="community-list" id="staff-requests-list"></div><div class="community-pagination" data-pager="staff-requests"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div><form id="staff-review-form" class="community-card community-form" hidden><h3 id="staff-review-title">处理申请</h3><label>处理结果<select name="status"><option value="approved">通过</option><option value="rejected">不通过</option><option value="installed">已添加</option><option value="pending">退回待审核</option></select></label><label>处理说明<textarea name="note" maxlength="2000" rows="4" placeholder="填写原因、兼容性情况或预计安排；不通过时必填。"></textarea></label><p class="community-description">“已添加”仅记录实际处理结果；此页面不会自动下载或安装项目。</p><p class="community-form-error" role="alert"></p><div class="community-actions"><button type="button" class="auth-btn secondary" data-hide-form>取消</button><button type="submit" class="auth-btn">保存处理结果</button></div></form></section>
+<section class="admin-tab" id="tab-tickets"><div class="admin-section-head"><div><h2>工单管理</h2><p>回复玩家问题，跟踪处理进度。</p></div></div><div class="community-toolbar"><select id="staff-ticket-filter" aria-label="工单状态"><option value="">全部状态</option><option value="open">待处理</option><option value="in_progress">处理中</option><option value="resolved">已解决</option><option value="closed">已关闭</option></select><button type="button" class="auth-btn secondary" id="staff-tickets-refresh">刷新</button></div>
+
+<div id="staff-tickets-list" class="community-list" aria-live="polite"></div><div class="community-pagination" data-pager="staff-tickets"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div>
+<article class="community-card community-thread" id="staff-thread" hidden></article></section>
+                <!-- 用户管理 -->
+                <section class="admin-tab" id="tab-users">
+                    <div class="admin-section-head">
+                        <div>
+                            <h2>用户管理</h2>
+                            <p>查看、封禁、解锁、重置密码等操作</p>
+                        </div>
+                        <button type="button" class="auth-btn" id="create-user-btn"><i class="fas fa-user-plus"></i> 新增用户</button>
+                    </div>
+
+                    <div class="admin-toolbar">
+                        <input aria-label="搜索用户" type="search" class="admin-search" id="user-search" placeholder="搜索用户名 / 邮箱 / 昵称…">
+                        <select class="admin-search" id="role-filter" aria-label="按角色筛选" style="flex:0 0 auto;">
+                            <option value="">全部角色</option>
+                            <option value="admin">管理员</option>
+                            <option value="user">普通用户</option>
+                        </select>
+                        <select class="admin-search" id="status-filter" aria-label="按状态筛选" style="flex:0 0 auto;">
+                            <option value="">全部状态</option>
+                            <option value="active">正常</option>
+                            <option value="banned">已封禁</option>
+                        </select>
+                    </div>
+
+                    <div class="workspace-table-meta"><span id="user-result-count" aria-live="polite">正在加载用户…</span><button type="button" class="auth-btn secondary" id="users-refresh">刷新</button></div>
+                    <div class="admin-card" style="padding:0.4rem 1rem;">
+                        <div class="table-scroll">
+                            <table class="admin-table" id="user-table">
+                                <thead>
+                                    <tr>
+                                        <th>用户</th>
+                                        <th>角色</th>
+                                        <th>状态</th>
+                                        <th>2FA</th>
+                                        <th>邮箱验证</th>
+                                        <th>MC绑定</th>
+                                        <th>注册时间</th>
+                                        <th style="text-align:right;">操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="user-tbody"><tr><td colspan="8"><p class="loading-line">加载中…</p></td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="workspace-pagination"><button type="button" class="auth-btn secondary" id="user-prev">上一页</button><span id="user-page-info" aria-live="polite">1 / 1</span><button type="button" class="auth-btn secondary" id="user-next">下一页</button></div>
+                </section>
+
+                <!-- 系统设置 -->
+                <section class="admin-tab" id="tab-settings">
+                    <div class="admin-section-head">
+                        <div>
+                            <h2>系统设置</h2>
+                            <p>配置游戏 API 密钥、服务地址、SMTP 邮件等</p>
+                        </div>
+                        <button type="button" class="auth-btn secondary" id="set-refresh-btn"><i class="fas fa-rotate-right"></i> 重新加载</button>
+                    </div>
+
+                    <!-- 设置子页签 -->
+                    <div class="admin-subtabs" id="settings-subtabs">
+                        <button type="button" class="admin-subtab active" data-sub="general"><i class="fas fa-gears"></i> 通用设置</button>
+                        <button type="button" class="admin-subtab" data-sub="website">网站内容</button>
+                        <button type="button" class="admin-subtab" data-sub="smtp"><i class="fas fa-envelope"></i> 邮件服务</button>
+                    </div>
+
+                    <!-- 通用设置 -->
+                    <div id="sub-general">
+                        <div class="admin-card" style="padding:0.4rem 1rem;" id="settings-list"><p class="loading-line">加载中…</p></div>
+                    </div>
+
+                    <div id="sub-website" style="display:none;">
+                        <div class="admin-card">
+                            <h3>服务器查询与整合包页面</h3>
+                            <p>Ping 地址用于状态查询，可填写域名或 IPv4 及端口，例如 mc.ctfun.top:25565；不影响玩家复制的加入地址。</p>
+                            <form id="website-content-form">
+                                <div class="modal-row"><label for="website-ping">Ping 服务器地址</label><input id="website-ping" name="pingAddress" required maxlength="253" placeholder="mc.ctfun.top:25565"></div>
+                                <div class="modal-row"><label for="website-title">整合包页面标题</label><input id="website-title" name="downloadTitle" required maxlength="80"></div>
+                                <div class="modal-row"><label for="website-subtitle">页面说明</label><input id="website-subtitle" name="downloadSubtitle" maxlength="300"></div>
+                                <h4>下载卡片</h4><p>支持新增、删除和排序，说明可换行，保存后生效。</p>
+                                <div id="website-cards"></div>
+                                <div class="admin-toolbar">
+                                    <button type="button" class="auth-btn secondary" id="website-add-card">添加卡片</button>
+                                    <button type="submit" class="auth-btn" disabled>保存网站内容</button>
+                                    <button type="button" class="auth-btn secondary" id="website-reload">重新加载</button>
+                                    <a href="downloads.html" target="_blank" rel="noopener">查看下载页 ↗</a>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                    <!-- SMTP 邮件配置 -->
+                    <div id="sub-smtp" style="display:none;">
+                        <div class="admin-card">
+                            <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-server"></i> 邮件发送配置</h3>
+                            <div class="smtp-form">
+                                <div class="modal-row"><label for="mail-provider">发送方式</label><select id="mail-provider"><option value="api">Mail Studio API（验证码模板）</option><option value="smtp">直接 SMTP</option></select></div>
+                                <div class="modal-row"><label for="mail-api-url">API 服务地址</label><input id="mail-api-url" type="url" placeholder="http://127.0.0.1:8888"></div>
+                                <div class="modal-row"><label for="mail-api-token">API Key <span id="mail-token-hint"></span></label><input id="mail-api-token" type="password" autocomplete="new-password" placeholder="留空保持原 API Key"></div>
+                                <p>填写并保存服务地址和 API Key 后才会请求邮件接口。API 使用 verification_code 模板；下方 SMTP 配置仅在直接 SMTP 模式生效。测试邮件也使用验证码模板。</p>
+                                <div class="modal-row"><label>SMTP 服务器地址 (host)</label><input id="smtp-host" type="text" placeholder="smtp.example.com"></div>
+                                <div class="modal-row"><label>端口 (port)</label><input id="smtp-port" type="number" min="1" max="65535" placeholder="587"></div>
+                                <div class="modal-row"><label>加密方式</label>
+                                    <select id="smtp-secure">
+                                        <option value="0">STARTTLS / 明文 (587)</option>
+                                        <option value="1">SSL/TLS (465)</option>
+                                    </select>
+                                </div>
+                                <div class="modal-row"><label>SMTP 用户名 (user)</label><input id="smtp-user" type="text" autocomplete="off"></div>
+                                <div class="modal-row"><label>SMTP 密码 (pass) <span id="smtp-pass-hint" style="font-weight:400;"></span></label>
+                                    <div style="display:flex;gap:0.4rem;">
+                                        <input id="smtp-pass" type="password" autocomplete="new-password" placeholder="留空则不修改密码" style="flex:1;">
+                                        <button type="button" class="auth-btn secondary" id="smtp-pass-toggle" tabindex="-1" style="flex:0 0 auto;padding:0.5rem 0.8rem;">显示</button>
+                                    </div>
+                                </div>
+                                <div class="modal-row"><label>发件人地址 (from)</label><input id="smtp-from" type="text" placeholder="{&quot;GCMC&quot;} &lt;noreply@example.com&gt;"></div>
+                                <div class="modal-actions" style="justify-content:flex-start;margin-top:0.4rem;">
+                                    <button type="button" class="auth-btn" id="smtp-save-btn"><i class="fas fa-save"></i> 保存配置</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="admin-card" style="margin-top:1rem;">
+                            <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-paper-plane"></i> 发送测试邮件</h3>
+                            <p style="margin:0 0 0.6rem;font-size:0.85rem;color:var(--light-text-secondary);">保存配置后，可向指定邮箱发送一封测试邮件以验证 SMTP 是否可用。</p>
+                            <button type="button" class="auth-btn" id="smtp-test-btn"><i class="fas fa-paper-plane"></i> 发送测试邮件</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 数据备份 -->
+                <section class="admin-tab" id="tab-backups">
+                    <div class="admin-section-head">
+                        <div>
+                            <h2>数据备份</h2>
+                            <p>备份所有设置、用户、日志等数据，支持下载与一键恢复</p>
+                        </div>
+                        <div class="admin-toolbar" style="margin:0;">
+                            <button type="button" class="auth-btn" id="backup-btn"><i class="fas fa-download"></i> 立即备份</button>
+                            <button type="button" class="auth-btn secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> 刷新列表</button>
+                        </div>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-box-archive"></i> 备份列表</h3>
+                        <div id="backup-list"><p class="loading-line">加载中…</p></div>
+                    </div>
+
+                    <div class="admin-card admin-empty-restore">
+                        <h3 style="margin:0 0 0.6rem;font-size:1rem;"><i class="fas fa-upload"></i> 从文件恢复</h3>
+                        <div class="admin-toolbar">
+                            <input type="file" id="restore-file" accept=".db" class="admin-search" style="flex:1;min-width:200px;">
+                            <button type="button" class="auth-btn danger-outline" id="restore-upload-btn"><i class="fas fa-rotate-left"></i> 一键恢复</button>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 新增用户弹窗 -->
+    <div class="modal-mask" id="create-user-modal">
+        <div class="modal">
+            <h3>新增用户</h3>
+            <p class="modal-sub">由管理员创建账号，可指定角色与邮箱验证状态</p>
+            <div class="modal-row"><label>用户名</label><input id="cu-username" maxlength="20"></div>
+            <div class="modal-row"><label>邮箱</label><input id="cu-email" type="email"></div>
+            <div class="modal-row"><label>密码（至少6位）</label><input id="cu-password" type="password" minlength="6" maxlength="128" autocomplete="new-password"></div>
+            <div class="modal-row"><label>昵称</label><input id="cu-nickname" maxlength="30"></div>
+            <div class="modal-row"><label>角色</label>
+                <select id="cu-role"><option value="user">普通用户</option><option value="admin">管理员</option></select>
+            </div>
+            <div class="modal-row"><label><input type="checkbox" id="cu-verified"> 标记邮箱已验证</label></div>
+            <div class="modal-actions">
+                <button type="button" class="auth-btn secondary" data-close-modal>取消</button>
+                <button type="button" class="auth-btn" id="cu-confirm">创建</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 重置密码弹窗 -->
+    <div class="modal-mask" id="reset-pw-modal">
+        <div class="modal">
+            <h3>重置密码</h3>
+            <p class="modal-sub">将为目标用户生成一个新的随机密码</p>
+            <div class="modal-row"><label>新密码</label><input id="rp-value" type="text" readonly></div>
+            <div class="modal-actions">
+                <button type="button" class="auth-btn secondary" data-close-modal>关闭</button>
+                <button type="button" class="auth-btn" data-close-modal>完成</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MC账号绑定弹窗 -->
+    <div class="modal-mask" id="mc-modal">
+        <div class="modal">
+            <h3>MC账号绑定</h3>
+            <p class="modal-sub" id="mc-user-sub">查看该用户绑定的游戏账号，并可查询背包</p>
+            <div id="mc-bindings"><p class="loading-line">加载中…</p></div>
+            <div class="modal-actions">
+                <button type="button" class="auth-btn secondary" data-close-modal>关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 背包查询弹窗 -->
+    <div class="modal-mask" id="inv-modal">
+        <div class="modal modal-lg">
+            <h3>MC背包查询</h3>
+            <p class="modal-sub" id="inv-sub"></p>
+            <div id="inv-body"><p class="loading-line">加载中…</p></div>
+            <div class="modal-actions">
+                <button type="button" class="auth-btn secondary" data-close-modal>关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="js/admin.js?v=20261027-workspace-3"></script>
+</body>
+</html>

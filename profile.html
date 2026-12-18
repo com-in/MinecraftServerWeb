@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人中心 - GCMC</title>
+    <meta name="description" content="GCMC 个人中心">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#286449">
+    <link rel="canonical" href="https://mc.acmcdev.top/profile.html">
+    <link rel="icon" type="image/png" href="images/server-icon.png">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+    <link rel="stylesheet" href="css/auth.css?v=20261027-2">
+    <link rel="stylesheet" href="css/workspace.css?v=20261027-sidebar-1">
+    <link rel="stylesheet" href="css/community.css?v=20261027-community-5">
+</head>
+<body class="workspace-page profile-workspace">
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <span class="nav-wordmark">Golden<em>Carrot</em>MC</span></a>
+            <button class="hamburger" id="hamburger-btn" aria-label="菜单"><span></span><span></span><span></span></button>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">首页</a></li><li><a href="status.html" class="nav-link">服务器状态</a></li>
+                <li><a href="downloads.html" class="nav-link">整合包下载</a></li><li><a href="about.html" class="nav-link">关于我们</a></li>
+                <li id="nav-profile"><a href="profile.html" class="nav-link active">个人中心</a></li>
+            </ul>
+            <div class="theme-toggle"><button id="theme-toggle-btn" aria-label="切换主题"><i class="fas fa-moon"></i></button></div>
+        </div>
+    </nav>
+
+    <main class="profile-layout">
+
+        <!-- ===== 左侧栏 ===== -->
+        <aside class="profile-sidebar" id="sidebar">
+            <!-- 用户卡片 -->
+            <div class="profile-user-card">
+                <div class="profile-avatar" id="sidebar-avatar" role="button" tabindex="0" aria-label="修改头像" style="cursor:pointer;" title="点击修改头像">?</div>
+                <div class="profile-name-display" id="sidebar-name">加载中...</div>
+                <div class="profile-nickname-display" id="sidebar-nickname"></div>
+                <div class="profile-id-display" id="sidebar-id">#-</div>
+                <span class="profile-role-badge role-user" id="sidebar-role">用户</span>
+                <div style="margin-top:0.5rem;" id="sidebar-status"></div>
+            </div>
+
+            <!-- 菜单卡片 -->
+            <div class="profile-menu-card">
+            <ul class="profile-menu">
+                <li><a href="#overview" class="active" data-page="overview"><i class="fas fa-tachometer-alt"></i> 账号概览</a></li>
+                <li><a href="#profile" data-page="profile"><i class="fas fa-id-card"></i> 个人资料</a></li>
+                <li><a href="#mc" data-page="mc"><i class="fas fa-gamepad"></i> Minecraft 账号</a></li>
+                <li><a href="#catalog" data-page="catalog"><i class="fas fa-compass"></i> 资源探索</a></li><li><a href="#requests" data-page="requests"><i class="fas fa-puzzle-piece"></i> 添加申请</a></li><li><a href="#tickets" data-page="tickets"><i class="fas fa-headset"></i> 我的工单</a></li><li><a href="#notifications" data-page="notifications"><i class="fas fa-bell"></i> 消息 <span id="player-unread-badge" class="community-unread" hidden></span></a></li>
+                <li><a href="#security" data-page="security"><i class="fas fa-shield-alt"></i> 安全设置</a></li>
+                <li><a href="#sessions" data-page="sessions"><i class="fas fa-desktop"></i> 会话管理</a></li>
+                <li><a href="#logs" data-page="logs"><i class="fas fa-history"></i> 活动记录</a></li>
+                <li id="menu-backend" style="display:none;"><a href="admin.html" data-page="backend"><i class="fas fa-tachometer-alt"></i> 管理后台</a></li>
+                <li class="menu-separator"><a href="login.html" class="menu-danger" id="menu-logout"><i class="fas fa-sign-out-alt"></i> 退出登录</a></li>
+            </ul>
+            </div>
+        </aside>
+
+        <!-- ===== 右侧内容区 ===== -->
+        <section class="profile-content" id="content">
+            <header class="workspace-heading"><div><p class="workspace-eyebrow">PLAYER CENTER</p><h1>你好，<span id="workspace-name">玩家</span></h1><p>管理你的资料、游戏账号与安全设置。</p></div><a class="workspace-chip" href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer"><i class="fab fa-qq" aria-hidden="true"></i> QQ群</a></header>
+            <div class="workspace-state" id="workspace-state" role="status"><span>正在读取你的账号信息…</span><button type="button" class="auth-btn secondary" id="profile-retry">重试</button></div>
+            <div class="workspace-shortcuts"><a href="#mc" data-workspace-page="mc"><i class="fas fa-gamepad" aria-hidden="true"></i><strong>游戏账号</strong><span>绑定与背包</span></a><a href="#tickets" data-workspace-page="tickets"><i class="fas fa-headset" aria-hidden="true"></i><strong>我的工单</strong><span>求助与反馈</span></a><a href="#security" data-workspace-page="security"><i class="fas fa-shield-alt" aria-hidden="true"></i><strong>账号安全</strong><span>密码与两步验证</span></a></div>
+
+            <!-- 账号概览 -->
+            <div class="page-panel" id="page-overview">
+                <h2 class="section-title"><i class="fas fa-tachometer-alt"></i> 账号概览</h2>
+
+                <div id="player-community-summary" class="community-summary" aria-live="polite"></div>
+                <div class="overview-cards">
+                    <div class="overview-card">
+                        <div class="oc-icon"><i class="fas fa-shield-alt"></i></div>
+                        <div class="oc-value" id="ov-2fa">-</div>
+                        <div class="oc-label">安全评分</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="oc-icon"><i class="fas fa-desktop"></i></div>
+                        <div class="oc-value" id="ov-sessions">-</div>
+                        <div class="oc-label">活跃会话</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="oc-icon"><i class="fas fa-clipboard-list"></i></div>
+                        <div class="oc-value" id="ov-logins">-</div>
+                        <div class="oc-label">近期登录记录</div>
+                    </div>
+                    <div class="overview-card">
+                        <div class="oc-icon"><i class="fas fa-calendar-alt"></i></div>
+                        <div class="oc-value" id="ov-days">-</div>
+                        <div class="oc-label">注册天数</div>
+                    </div>
+                </div>
+
+                <!-- 安全评分 -->
+                <div class="security-score" id="security-score-card">
+                    <div class="security-ring">
+                        <svg width="80" height="80" viewBox="0 0 80 80">
+                            <circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-width="6" opacity="0.15"/>
+                            <circle cx="40" cy="40" r="34" fill="none" stroke="#2ecc71" stroke-width="6" stroke-linecap="round" stroke-dasharray="213.6" stroke-dashoffset="0" id="score-ring"/>
+                        </svg>
+                        <div class="score-text" id="score-text">—</div>
+                    </div>
+                    <div class="security-detail" id="security-checklist">
+                        <div class="sd-item done"><i class="fas fa-check-circle"></i> 密码已设置</div>
+                        <div class="sd-item todo"><i class="fas fa-circle"></i> 未开启两步验证</div>
+                        <div class="sd-item todo"><i class="fas fa-circle"></i> 邮箱未验证</div>
+                    </div>
+                </div>
+
+                <!-- 绑定信息 -->
+                <h3 style="font-size:0.95rem;margin-bottom:0.75rem;opacity:0.7;">账号绑定</h3>
+                <div class="binding-item">
+                    <div class="binding-left">
+                        <span class="binding-icon"><i class="fas fa-envelope"></i></span>
+                        <div>
+                            <div class="binding-name">邮箱</div>
+                            <div class="binding-detail" id="bind-email">-</div>
+                        </div>
+                    </div>
+                    <span id="bind-email-badge"></span>
+                </div>
+                <div class="binding-item">
+                    <div class="binding-left">
+                        <span class="binding-icon"><i class="fas fa-key"></i></span>
+                        <div>
+                            <div class="binding-name">两步验证</div>
+                            <div class="binding-detail">通过身份验证器保护账号</div>
+                        </div>
+                    </div>
+                    <span id="bind-2fa-badge"></span>
+                </div>
+
+
+            </div>
+
+
+            <section class="page-panel" id="page-catalog" style="display:none" aria-labelledby="catalog-title">
+                <h2 class="section-title" id="catalog-title"><i class="fas fa-compass" aria-hidden="true"></i> 资源探索</h2><p class="community-description">在 Modrinth 查找 Mod，在 Paper Hangar 查找插件；收藏喜欢的项目，向腐竹申请添加。兼容性和实际安装由腐竹确认。</p>
+                <form id="catalog-search" class="community-search"><label>资源平台<select id="catalog-source" name="source"><option value="modrinth">Modrinth · Mod</option><option value="hangar">Paper Hangar · 插件</option></select></label><label class="community-search-keyword">关键词<input name="q" maxlength="100" placeholder="搜索项目名称或英文关键词"></label><label>游戏版本<input name="version" maxlength="32" placeholder="例如 1.20.1"></label><label>加载器<select name="loader"><option value="">不限</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option></select></label><button type="submit" class="auth-btn">搜索</button></form>
+                <div class="community-toolbar"><button type="button" class="auth-btn secondary" id="catalog-browse">资源库</button><button type="button" class="auth-btn secondary" id="catalog-favorites">我的收藏</button><span id="catalog-count" aria-live="polite"></span></div>
+                <div id="catalog-results" class="community-resources" aria-live="polite"></div><div class="community-pagination" data-pager="catalog"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div>
+            </section>
+            <section class="page-panel" id="page-requests" style="display:none" aria-labelledby="requests-title"><h2 class="section-title" id="requests-title"><i class="fas fa-puzzle-piece" aria-hidden="true"></i> 我的添加申请</h2><p class="community-description">跟踪 Mod 与插件的审核结果。通过审核后，腐竹会安排兼容性检查和添加。</p><div class="community-toolbar"><select id="player-request-filter" aria-label="申请状态"><option value="">全部状态</option><option value="pending">待审核</option><option value="approved">已通过</option><option value="rejected">未通过</option><option value="installed">已添加</option><option value="cancelled">已撤回</option></select><button type="button" class="auth-btn secondary" id="player-requests-refresh">刷新</button></div><div id="player-requests-list" class="community-list" aria-live="polite"></div><div class="community-pagination" data-pager="player-requests"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div></section>
+            <section class="page-panel" id="page-tickets" style="display:none" aria-labelledby="tickets-title"><h2 class="section-title" id="tickets-title"><i class="fas fa-headset" aria-hidden="true"></i> 我的工单</h2><p class="community-description">游戏求助、账号问题或建议，都可以在这里联系管理。内容仅你与管理可见。</p><div class="community-toolbar"><select id="player-ticket-filter" aria-label="工单状态"><option value="">全部状态</option><option value="open">待处理</option><option value="in_progress">处理中</option><option value="resolved">已解决</option><option value="closed">已关闭</option></select><button type="button" class="auth-btn secondary" id="player-tickets-refresh">刷新</button><button type="button" class="auth-btn" id="player-ticket-new">创建工单</button></div>
+<form class="community-card community-form" id="player-ticket-form" hidden><h3>提交问题</h3><label>标题<input name="subject" required minlength="4" maxlength="100" placeholder="简要说明你遇到的问题"></label><label>分类<select name="category"><option value="game">游戏求助</option><option value="account">账号问题</option><option value="bug">问题反馈</option><option value="suggestion">玩法建议</option><option value="other">其他</option></select></label><label>问题描述<textarea name="body" required minlength="10" maxlength="5000" rows="5" placeholder="请提供发生时间、游戏账号、复现步骤和报错内容。不要填写密码或令牌。"></textarea></label><div class="community-actions"><button type="button" class="auth-btn secondary" data-hide-form>取消</button><button type="submit" class="auth-btn">提交工单</button></div><p class="community-form-error" role="alert"></p></form>
+<div id="player-tickets-list" class="community-list" aria-live="polite"></div><div class="community-pagination" data-pager="player-tickets"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div>
+<article class="community-card community-thread" id="player-thread" hidden></article></section>
+            <section class="page-panel" id="page-notifications" style="display:none" aria-labelledby="notifications-title"><h2 class="section-title" id="notifications-title"><i class="fas fa-bell" aria-hidden="true"></i> 消息中心</h2><div class="community-toolbar"><button type="button" class="auth-btn secondary" id="notifications-refresh">刷新</button><button type="button" class="auth-btn secondary" id="notifications-read">全部已读</button></div><div class="community-list" id="player-notifications-list" aria-live="polite"></div><div class="community-pagination" data-pager="notifications"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div></section>
+
+            <!-- 个人资料 -->
+            <div class="page-panel" id="page-profile" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-id-card"></i> 个人资料</h2>
+                <div class="info-row" style="align-items:center;">
+                    <span class="info-label"><i class="fas fa-camera"></i> 头像</span>
+                    <span class="info-value" id="pi-avatar" style="display:flex;align-items:center;gap:0.5rem;">
+                        <div id="pi-avatar-img" style="width:48px;height:48px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#3498db,#2ecc71);display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700;color:#fff;"></div>
+                        <button class="auth-btn secondary" id="pi-avatar-btn" style="font-size:0.75rem;padding:0.3rem 0.7rem;">修改头像</button>
+                    </span>
+                </div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-user"></i> 用户名</span><span class="info-value" id="pi-username">-</span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-tag"></i> 昵称</span><span class="info-value" id="pi-nickname">- <button class="auth-btn secondary" id="edit-nickname-btn" style="font-size:0.75rem;padding:0.3rem 0.7rem;">编辑</button></span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-envelope"></i> 邮箱</span><span class="info-value" id="pi-email">-</span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-shield-alt"></i> 角色</span><span class="info-value" id="pi-role">-</span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-circle"></i> 状态</span><span class="info-value" id="pi-status">-</span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-calendar-alt"></i> 注册时间</span><span class="info-value" id="pi-created">-</span></div>
+                <div class="info-row"><span class="info-label"><i class="fas fa-gamepad"></i> 游戏账号</span><span class="info-value" id="pi-game">-</span></div>
+            </div>
+
+            <!-- 安全设置 -->
+            <div class="page-panel" id="page-security" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-shield-alt"></i> 安全设置</h2>
+                <p class="sec-page-desc">管理两步验证、密码、邮箱等账号安全选项</p>
+
+                <!-- 两步验证 (2FA) -->
+                <div class="sec-card">
+                    <div class="sec-card-head">
+                        <span class="sec-card-icon icon-blue"><i class="fas fa-shield-alt"></i></span>
+                        <div class="sec-card-head-text">
+                            <h3>两步验证 (2FA)</h3>
+                            <p>通过身份验证器动态码二次验证，显著提升账号安全</p>
+                        </div>
+                    </div>
+                    <div class="sec-card-body">
+                        <div id="2fa-status-area"><p class="sec-loading">加载中...</p></div>
+
+                        <div id="2fa-setup-area" style="display:none;">
+                            <div class="totp-qrcode" id="totp-qrcode"></div>
+                            <form id="2fa-enable-form" class="sec-form" style="margin-top:1rem;">
+                                <div class="sec-field">
+                                    <label for="2fa-setup-code">输入验证码</label>
+                                    <input type="text" id="2fa-setup-code" placeholder="6 位验证码" required maxlength="6" inputmode="numeric">
+                                </div>
+                                <div class="form-error" id="2fa-setup-error"></div>
+                                <button type="submit" class="auth-btn success">启用两步验证</button>
+                            </form>
+                        </div>
+
+                        <div id="2fa-disable-area" style="display:none;">
+                            <form id="2fa-disable-form" class="sec-form" style="margin-top:1rem;">
+                                <div class="sec-field">
+                                    <label for="2fa-disable-password">输入密码确认</label>
+                                    <input type="password" id="2fa-disable-password" placeholder="请输入密码" required>
+                                </div>
+                                <div class="form-error" id="2fa-disable-error"></div>
+                                <button type="submit" class="auth-btn danger">禁用两步验证</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 修改密码 -->
+                <div class="sec-card">
+                    <div class="sec-card-head">
+                        <span class="sec-card-icon icon-green"><i class="fas fa-key"></i></span>
+                        <div class="sec-card-head-text">
+                            <h3>修改密码</h3>
+                            <p>定期更换密码可有效防止账号被盗</p>
+                        </div>
+                    </div>
+                    <div class="sec-card-body">
+                        <form id="change-password-form" class="sec-form">
+                            <div class="sec-field">
+                                <label for="cp-current">当前密码</label>
+                                <input type="password" id="cp-current" placeholder="当前密码" required>
+                            </div>
+                            <div class="sec-field">
+                                <label for="cp-new">新密码</label>
+                                <input type="password" id="cp-new" placeholder="至少 6 个字符" required minlength="6">
+                                <div class="password-strength" id="cp-strength"><div class="strength-bar"></div><div class="strength-bar"></div><div class="strength-bar"></div><div class="strength-bar"></div><div class="strength-bar"></div></div>
+                                <div class="strength-hint" id="cp-strength-hint"></div>
+                            </div>
+                            <div class="sec-field">
+                                <label for="cp-new2">确认新密码</label>
+                                <input type="password" id="cp-new2" placeholder="再次输入新密码" required minlength="6">
+                            </div>
+                            <div class="form-error" id="password-error"></div>
+                            <div class="form-success" id="password-success"></div>
+                            <button type="submit" class="auth-btn">修改密码</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 换绑邮箱 -->
+                <div class="sec-card">
+                    <div class="sec-card-head">
+                        <span class="sec-card-icon icon-orange"><i class="fas fa-envelope"></i></span>
+                        <div class="sec-card-head-text">
+                            <h3>换绑邮箱</h3>
+                            <p>更换用于登录与找回账号的邮箱地址</p>
+                        </div>
+                    </div>
+                    <div class="sec-card-body">
+                        <form id="change-email-form" class="sec-form">
+                            <div class="sec-field">
+                                <label for="ce-new-email">新邮箱</label>
+                                <input type="email" id="ce-new-email" placeholder="请输入新邮箱" required>
+                            </div>
+                            <div class="sec-field">
+                                <label for="ce-password">当前密码</label>
+                                <input type="password" id="ce-password" placeholder="确认您的密码" required>
+                            </div>
+                            <div class="form-error" id="email-change-error"></div>
+                            <div class="form-success" id="email-change-success"></div>
+                            <button type="submit" class="auth-btn">更换邮箱</button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- 危险区域 -->
+                <div class="sec-card sec-card-danger">
+                    <div class="sec-card-head">
+                        <span class="sec-card-icon icon-red"><i class="fas fa-triangle-exclamation"></i></span>
+                        <div class="sec-card-head-text">
+                            <h3>危险区域</h3>
+                            <p>注销后所有数据将被永久删除，无法恢复</p>
+                        </div>
+                    </div>
+                    <div class="sec-card-body">
+                        <form id="delete-account-form" class="sec-form">
+                            <div class="sec-field">
+                                <label for="delete-password">输入密码确认</label>
+                                <input type="password" id="delete-password" placeholder="当前密码" required>
+                            </div>
+                            <div class="form-error" id="delete-error"></div>
+                            <button type="submit" class="auth-btn danger">永久注销账号</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 会话管理 -->
+            <div class="page-panel" id="page-sessions" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-desktop"></i> 会话管理</h2>
+                <div id="sessions-list"><p style="text-align:center;opacity:0.5;">加载中...</p></div>
+                <button class="auth-btn secondary" id="refresh-sessions-btn" style="margin-top:1rem;width:100%;">刷新</button>
+            </div>
+
+            <!-- 活动记录 -->
+            <div class="page-panel" id="page-logs" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-history"></i> 活动记录</h2>
+                <div class="collapse-header open" id="collapse-login-header">
+                    <h3><i class="fas fa-sign-in-alt"></i> 登录历史</h3>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="collapse-body" id="collapse-login-body">
+                    <table class="log-table"><caption class="sr-only">登录历史</caption><tbody id="login-log-tbody"></tbody></table><div class="community-pagination" data-pager="login-logs"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div>
+                </div>
+                <div class="collapse-header" id="collapse-activity-header">
+                    <h3><i class="fas fa-list-alt"></i> 活动日志</h3>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="collapse-body hidden" id="collapse-activity-body">
+                    <table class="log-table"><caption class="sr-only">活动日志</caption><tbody id="activity-log-tbody"></tbody></table><div class="community-pagination" data-pager="activity-logs"><button type="button" class="auth-btn secondary" data-direction="prev">上一页</button><span aria-live="polite">每页 20 条</span><button type="button" class="auth-btn secondary" data-direction="next">下一页</button></div>
+                </div>
+            </div>
+
+
+            <!-- 用户管理 (admin) -->
+            <div class="page-panel" id="page-admin" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-users-cog"></i> 用户管理</h2>
+                <div class="admin-toolbar">
+                    <button class="auth-btn" id="admin-create-user-btn" style="font-size:0.75rem;padding:0.25rem 0.5rem;"><i class="fas fa-user-plus"></i> 创建</button>
+                    <button class="auth-btn secondary" id="admin-refresh-btn" style="font-size:0.75rem;padding:0.25rem 0.5rem;"><i class="fas fa-sync"></i> 刷新</button>
+                </div>
+                <div class="form-error" id="admin-error"></div>
+                <div class="form-success" id="admin-success"></div>
+                <div id="admin-users-list"></div>
+            </div>
+
+            <!-- 创建用户弹层（横向布局，避免被标题栏遮挡） -->
+            <div class="auth-card" id="create-user-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:560px;width:95%;">
+                <div class="auth-header"><h2><i class="fas fa-user-plus"></i> 创建用户</h2></div>
+                <form id="create-user-form" class="auth-form auth-form-grid">
+                    <div class="form-group"><label for="cu-username">用户名 *</label><input type="text" id="cu-username" required maxlength="20"></div>
+                    <div class="form-group"><label for="cu-email">邮箱 *</label><input type="email" id="cu-email" required></div>
+                    <div class="form-group"><label for="cu-password">密码 *</label><input type="text" id="cu-password" required minlength="6" maxlength="128"></div>
+                    <div class="form-group"><label for="cu-nickname">昵称</label><input type="text" id="cu-nickname" maxlength="20"></div>
+                    <div class="form-group">
+                        <label for="cu-role">角色</label>
+                        <select id="cu-role">
+                            <option value="user">普通用户</option>
+                            <option value="admin">管理员</option>
+                        </select>
+                    </div>
+                    <div class="form-group form-check">
+                        <input type="checkbox" id="cu-email-verified">
+                        <label for="cu-email-verified">邮箱已验证</label>
+                    </div>
+                    <div class="form-error" id="cu-error" style="grid-column:1/-1;"></div>
+                    <div class="form-success" id="cu-success" style="grid-column:1/-1;"></div>
+                    <div class="form-actions" style="grid-column:1/-1;">
+                        <button type="submit" class="auth-btn">创建</button>
+                        <button type="button" class="auth-btn secondary" id="cancel-create-user-btn">取消</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 管理员修改密码弹层 -->
+            <div class="auth-card" id="admin-set-password-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:400px;width:90%;">
+                <div class="auth-header"><h2><i class="fas fa-key"></i> 修改用户密码</h2></div>
+                <form id="admin-set-password-form" class="auth-form">
+                    <div class="form-group"><span id="asp-target" style="font-size:0.85rem;opacity:0.8;"></span></div>
+                    <div class="form-group"><label for="asp-password">新密码</label><input type="text" id="asp-password" required minlength="6" maxlength="128"></div>
+                    <div class="form-error" id="asp-error"></div>
+                    <div style="display:flex;gap:0.75rem;">
+                        <button type="submit" class="auth-btn" style="flex:1;">保存</button>
+                        <button type="button" class="auth-btn secondary" id="cancel-asp-btn" style="flex:1;">取消</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 系统设置 (admin) -->
+            <div class="page-panel" id="page-settings" style="display:none;">
+                <h2 class="section-title"><i class="fas fa-cogs"></i> 系统设置</h2>
+                <div class="form-error" id="settings-error"></div>
+                <div class="form-success" id="settings-success"></div>
+                <div id="settings-list">
+                    <p style="text-align:center;opacity:0.5;padding:2rem 0;">加载中...</p>
+                </div>
+            </div>
+
+            <!-- Minecraft 游戏账号 -->
+            <div class="page-panel" id="page-mc" style="display:none;">
+
+                <!-- 顶部：下拉选择 + 加号绑定 + 删除 -->
+                <div class="mc-top-bar">
+                    <span style="font-size:0.85rem;opacity:0.6;">选择游戏账号</span>
+                    <div class="mc-select-row">
+                        <select id="mc-player-select">
+                            <option value="">-- 选择账号 --</option>
+                        </select>
+                        <button class="mc-add-btn" id="mc-add-btn" title="绑定新账号">＋</button>
+                        <button class="mc-del-btn" id="mc-del-btn" title="解绑此账号" style="display:none;">删除</button>
+                    </div>
+                    <div id="mc-top-error" style="font-size:0.7rem;color:#e74c3c;margin-top:0.3rem;display:none;"></div>
+                    <div id="mc-top-success" style="font-size:0.7rem;color:#2ecc71;margin-top:0.3rem;display:none;"></div>
+                </div>
+
+                <!-- 绑定表单（内联展开） -->
+                <div id="mc-bind-form" style="display:none;margin-top:0.6rem;padding:0.75rem;border-radius:0.5rem;border:1px solid rgba(255,255,255,0.08);">
+                    <div style="display:flex;gap:0.4rem;margin-bottom:0.5rem;">
+                        <input type="text" id="mc-bind-username" placeholder="Minecraft 用户名" maxlength="16" style="flex:1;padding:0.5rem 0.7rem;border-radius:0.4rem;border:1px solid;font-size:0.85rem;outline:none;">
+                        <button class="auth-btn" id="mc-bind-btn" style="font-size:0.75rem;padding:0.4rem 0.8rem;">获取验证码</button>
+                        <button class="auth-btn secondary" id="mc-bind-cancel" style="font-size:0.75rem;padding:0.35rem 0.7rem;">取消</button>
+                    </div>
+                    <div id="mc-bind-error" style="font-size:0.7rem;color:#e74c3c;margin-top:0.3rem;display:none;"></div>
+                    <!-- 验证码显示 -->
+                    <div id="mc-verify-panel" style="display:none;margin-top:0.5rem;padding:0.6rem;border-radius:0.4rem;background:rgba(52,152,219,0.08);text-align:center;">
+                        <p style="font-size:0.75rem;margin-bottom:0.3rem;">在游戏中输入：</p>
+                        <div class="mc-verify-row">
+                            <code id="mc-verify-code" style="font-size:1rem;letter-spacing:2px;background:rgba(0,0,0,0.2);padding:0.3rem 0.6rem;border-radius:4px;"></code>
+                            <button class="mc-copy-btn" id="mc-copy-code-btn" type="button" title="复制验证码" aria-label="复制验证码">
+                                <svg class="mc-copy-icon" viewBox="0 0 448 512" width="14" height="14" fill="currentColor" aria-hidden="true">
+                                    <path d="M208 0H332c20.5 0 38.7 12.4 46.3 31.1l43.5 97.5c4.5 10.3 6.2 21.4 6.2 32.4V336c0 26.5-21.5 48-48 48H208c-26.5 0-48-21.5-48-48V48c0-26.5 21.5-48 48-48zm48 304c0-8.8 7.2-16 16-16h64c8.8 0 16 7.2 16 16s-7.2 16-16 16H272c-8.8 0-16-7.2-16-16zm16 64c-8.8 0-16 7.2-16 16s7.2 16 16 16h64c8.8 0 16-7.2 16-16s-7.2-16-16-16H272zM48 120c0-13.3 10.7-24 24-24h80c13.3 0 24 10.7 24 24v8c0 4.4 3.6 8 8 8h16c4.4 0 8-3.6 8-8v-8c0-30.9-25.1-56-56-56H72C41.1 64 16 89.1 16 120v336c0 30.9 25.1 56 56 56h80c30.9 0 56-25.1 56-56v-8c0-4.4-3.6-8-8-8h-16c-4.4 0-8 3.6-8 8v8c0 13.3-10.7 24-24 24H72c-13.3 0-24-10.7-24-24V120z"/>
+                                </svg>
+                                <svg class="mc-check-icon" viewBox="0 0 448 512" width="14" height="14" fill="currentColor" aria-hidden="true" style="display:none;">
+                                    <path d="M438.6 105.4c12.5 12.5 12.5 32.8 0 45.3l-256 256c-12.5 12.5-32.8 12.5-45.3 0l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0L160 338.7 393.4 105.4c12.5-12.5 32.8-12.5 45.3 0z"/>
+                                </svg>
+                            </button>
+                        </div>
+                        <p style="font-size:0.65rem;opacity:0.5;margin:0.3rem 0;">5 分钟内有效</p>
+                        <div id="mc-verify-error" style="font-size:0.7rem;color:#e74c3c;margin-top:0.3rem;"></div>
+                        <button class="auth-btn secondary" id="mc-check-bind-btn" style="font-size:0.75rem;padding:0.35rem 0.8rem;margin-top:0.3rem;">检查绑定状态</button>
+                    </div>
+                </div>
+
+                <!-- 背包内容区 -->
+                <div>
+                    <!-- 空状态提示 -->
+                    <div id="mc-empty-tip" style="text-align:center;padding:3rem 1rem;display:none;">
+                        <p style="font-size:0.85rem;opacity:0.4;">尚未绑定 Minecraft 游戏账号，点击 ＋ 绑定</p>
+                    </div>
+
+                    <!-- 背包展示 -->
+                    <div id="mc-inv-card" style="display:none;">
+                        <!-- 玩家状态 -->
+                        <div class="player-stats" id="mc-inv-stats" style="margin-bottom:0.5rem;"></div>
+
+                        <!-- 背包 -->
+                        <div style="font-size:0.7rem;opacity:0.5;margin-bottom:0.3rem;">背包</div>
+                        <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:2px;margin-bottom:0.5rem;" id="mc-inv-main"></div>
+
+                        <!-- 快捷栏 -->
+                        <div style="font-size:0.7rem;opacity:0.5;margin-bottom:0.3rem;">快捷栏</div>
+                        <div style="display:grid;grid-template-columns:repeat(9,1fr);gap:2px;" id="mc-inv-hotbar"></div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <h3>GCMC Create</h3>
+                <p>纯公益机械动力服务器</p>
+                <p>让齿轮转动，让创意生长。</p>
+            </div>
+            <div class="footer-cols">
+                <div class="footer-col">
+                    <h4>导航</h4>
+                    <ul>
+                        <li><a href="index.html">首页</a></li>
+                        <li><a href="status.html">状态</a></li>
+                        <li><a href="downloads.html">下载</a></li>
+                        <li><a href="about.html">关于</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>加入</h4>
+                    <ul>
+                        <li><a href="#" data-copy="mc.ctfun.top" aria-label="复制服务器地址 mc.ctfun.top">复制地址</a></li>
+                        <li><a href="downloads.html">客户端</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">QQ群</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>交流</h4>
+                    <ul>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">群聊</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">反馈</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 GoldenCarrotMC · 纯公益社区</span>
+            <span>非 Minecraft 官方服务器，与 Mojang Studios 和 Microsoft 无关联</span>
+        </div>
+    </footer>
+
+    <div class="auth-card" id="nickname-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:400px;width:90%;">
+        <div class="auth-header"><h2>修改昵称</h2></div>
+        <form id="nickname-form" class="auth-form">
+            <div class="form-group"><label for="edit-nickname">昵称</label><input type="text" id="edit-nickname" placeholder="输入新昵称" maxlength="20"></div>
+            <div class="form-error" id="nickname-error"></div>
+            <div style="display:flex;gap:0.75rem;">
+                <button type="submit" class="auth-btn" style="flex:1;">保存</button>
+                <button type="button" class="auth-btn secondary" id="cancel-nickname-btn" style="flex:1;">取消</button>
+            </div>
+        </form>
+    </div>
+    <div id="overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:999;"></div>
+
+    <!-- 头像修改弹层 -->
+    <div class="auth-card" id="avatar-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:400px;width:90%;text-align:center;">
+        <div class="auth-header"><h2><i class="fas fa-camera"></i> 修改头像</h2></div>
+        <div id="avatar-preview" style="width:100px;height:100px;border-radius:50%;margin:0 auto 1rem;overflow:hidden;background:linear-gradient(135deg,#3498db,#2ecc71);display:flex;align-items:center;justify-content:center;font-size:2.5rem;font-weight:700;color:#fff;text-transform:uppercase;"></div>
+        <div class="form-group" style="margin-bottom:1rem;">
+            <label for="avatar-file-input" class="auth-btn secondary" style="cursor:pointer;width:100%;text-align:center;">选择图片</label>
+            <input type="file" id="avatar-file-input" accept="image/png,image/jpeg,image/gif,image/webp" style="display:none;">
+        </div>
+        <p style="font-size:0.75rem;opacity:0.6;margin-bottom:1rem;">支持 PNG/JPG/GIF/WebP，最大 2MB</p>
+        <div class="form-error" id="avatar-error"></div>
+        <div class="form-success" id="avatar-success"></div>
+        <div style="display:flex;gap:0.75rem;">
+            <button class="auth-btn" id="avatar-upload-btn" style="flex:1;" disabled>上传</button>
+            <button class="auth-btn secondary" id="avatar-delete-btn" style="flex:1;">恢复默认</button>
+            <button class="auth-btn secondary" id="cancel-avatar-btn" style="flex:1;">取消</button>
+        </div>
+    </div>
+
+    <!-- 邮箱验证弹层 -->
+    <div class="auth-card" id="email-verify-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:400px;width:90%;">
+        <div class="auth-header"><h2>验证邮箱</h2></div>
+        <form id="email-verify-form" class="auth-form">
+            <div class="form-group"><label for="verify-code">验证码</label><input type="text" id="verify-code" placeholder="6 位验证码" required maxlength="6" inputmode="numeric"></div>
+            <div id="verify-hint" style="font-size:0.8rem;opacity:0.7;"></div>
+            <div class="form-error" id="verify-error"></div>
+            <div class="form-success" id="verify-success"></div>
+            <button type="submit" class="auth-btn success">验证</button>
+            <button type="button" class="auth-btn secondary" id="resend-code-btn">重发验证码</button>
+            <button type="button" class="auth-btn secondary" id="cancel-verify-btn">取消</button>
+        </form>
+    </div>
+
+    <!-- 修改邮箱弹层 -->
+    <div class="auth-card" id="email-change-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:400px;width:90%;">
+        <div class="auth-header"><h2><i class="fas fa-envelope"></i> 修改邮箱</h2></div>
+        <form id="email-change-form" class="auth-form">
+            <div class="form-group"><label for="new-email">新邮箱</label><input type="email" id="new-email" placeholder="请输入新邮箱地址" required></div>
+            <div class="form-group"><label for="email-change-pwd">当前密码</label><input type="password" id="email-change-pwd" placeholder="请输入密码确认" required></div>
+            <div class="form-error" id="email-change-modal-error"></div>
+            <div class="form-success" id="email-change-modal-success"></div>
+            <div style="display:flex;gap:0.75rem;">
+                <button type="submit" class="auth-btn" style="flex:1;">保存</button>
+                <button type="button" class="auth-btn secondary" id="cancel-email-change-btn" style="flex:1;">取消</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 游戏账号绑定弹层 -->
+    <div class="auth-card" id="game-bind-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:360px;width:90%;">
+        <div class="auth-header"><h2 style="font-size:1rem;"><i class="fas fa-gamepad"></i> 绑定 Minecraft 账号</h2></div>
+        <div id="game-bind-step1">
+            <p style="font-size:0.78rem;opacity:0.7;margin-bottom:0.75rem;">通过游戏内验证码绑定，无需密码</p>
+            <form id="game-code-form" class="auth-form">
+                <div class="form-group"><label for="game-username">Minecraft 用户名</label><input type="text" id="game-username" placeholder="你在游戏内的名字" required></div>
+                <div class="form-error" id="game-verify-error"></div>
+                <button type="submit" class="auth-btn" id="game-code-btn">获取验证码</button>
+            </form>
+            <div style="margin-top:1rem;text-align:center;">
+                <button class="auth-btn secondary" id="game-pwd-btn" style="font-size:0.8rem;width:100%;">或使用密码验证（同机器）</button>
+            </div>
+            <div style="margin-top:0.5rem;text-align:center;">
+                <button type="button" class="auth-btn secondary" id="cancel-game-btn">取消</button>
+            </div>
+        </div>
+        <div id="game-bind-step2" style="display:none;text-align:center;padding:0.5rem 0;">
+            <div style="font-size:2rem;font-weight:700;letter-spacing:0.15em;margin:0.25rem 0;font-family:monospace;color:#3498db;" id="game-code-display">------</div>
+            <p style="font-weight:600;margin:0.5rem 0 0.25rem 0;font-size:0.85rem;">在游戏内输入以下指令：</p>
+            <div id="game-cmd-display"></div>
+            <p style="font-size:0.7rem;opacity:0.6;margin:0.25rem 0;">验证码有效期 <strong>5 分钟</strong>，请在游戏内输入后等待确认</p>
+            <p style="font-size:0.7rem;opacity:0.6;margin:0.25rem 0;">绑定成功后，此页面会自动刷新</p>
+            <div id="game-pending-status" style="margin-top:0.25rem;color:#f39c12;font-size:0.8rem;">等待输入验证码...</div>
+            <button class="auth-btn secondary" id="game-code-back-btn" style="margin-top:0.75rem;font-size:0.8rem;">取消</button>
+        </div>
+        <div id="game-bind-step3" style="display:none;text-align:center;padding:1rem 0;">
+            <div style="font-size:2.5rem;color:#2ecc71;margin-bottom:0.5rem;"><i class="fas fa-check-circle"></i></div>
+            <h3 style="margin:0 0 0.75rem 0;">绑定成功！</h3>
+            <p id="game-bind-result" style="margin:0 0 1rem 0;"></p>
+            <button class="auth-btn" id="game-bind-close">确认</button>
+        </div>
+        <div id="game-pwd-mode" style="display:none;">
+            <form id="game-verify-form" class="auth-form">
+                <div class="form-group"><label for="game-pwd-username">Minecraft 用户名</label><input type="text" id="game-pwd-username" placeholder="游戏内用户名" required></div>
+                <div class="form-group"><label for="game-password">游戏密码</label><input type="password" id="game-password" placeholder="CatSeedLogin 密码" required></div>
+                <p style="font-size:0.75rem;opacity:0.6;">密码仅用于验证，不会存储</p>
+                <div class="form-error" id="game-pwd-error"></div>
+                <button type="submit" class="auth-btn">验证并绑定</button>
+                <button type="button" class="auth-btn secondary" id="game-pwd-back-btn">返回</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 背包查看弹层（仅背包 + 快捷栏） -->
+    <div class="auth-card" id="inventory-panel" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1000;max-width:380px;width:95%;padding:1rem;box-sizing:border-box;">
+        <div class="auth-header" style="margin-bottom: 0.5rem;"><h2 style="font-size:1rem;margin:0;"><i class="fas fa-box"></i> 玩家背包 - <span id="inv-player-name">-</span></h2></div>
+        <div id="inv-loading" style="text-align:center;padding:1.5rem;"><p>加载中...</p></div>
+        <div id="inv-content" style="display:none;">
+            <div id="inv-stats" style="display:flex;gap:0.5rem;padding:0.4rem;margin-bottom:0.4rem;flex-wrap:wrap;font-size:0.75rem;"></div>
+            <div id="inv-main" style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;margin-bottom:6px;"></div>
+            <div id="inv-hotbar" style="display:grid;grid-template-columns:repeat(9,1fr);gap:4px;"></div>
+            <div style="text-align:center;margin-top:0.5rem;">
+                <button class="auth-btn secondary" id="close-inventory-btn" style="font-size:0.8rem;">关闭</button>
+            </div>
+        </div>
+        <div id="inv-error" style="display:none;text-align:center;padding:1.5rem;color:#e74c3c;"></div>
+    </div>
+
+    <!-- 物品详情弹窗 -->
+    <div id="item-detail-popup" style="display:none;">
+        <div class="item-detail-header">
+            <img id="item-detail-icon" src="" alt="" onerror="this.style.display='none'">
+            <div>
+                <div id="item-detail-name"></div>
+                <div id="item-detail-id"></div>
+            </div>
+        </div>
+        <div id="item-detail-stats"></div>
+        <div id="item-detail-enchants"></div>
+        <div id="item-detail-lore"></div>
+        <div id="item-detail-durability"></div>
+    </div>
+
+    <script type="module" src="js/profile.js?v=20261027-workspace-3"></script>
+<dialog id="resource-apply-dialog" class="community-dialog"><form id="resource-apply-form" class="community-form"><h2 id="resource-apply-title">申请添加项目</h2><p id="resource-apply-name"></p><p id="resource-apply-help" class="community-description"></p><label>游戏版本<input name="gameVersion" maxlength="32" placeholder="选填；请与服务器版本一致"></label><label>加载器<select name="loader"><option value="">未指定</option><option value="forge">Forge</option><option value="neoforge">NeoForge</option><option value="fabric">Fabric</option><option value="quilt">Quilt</option><option value="paper">Paper</option><option value="spigot">Spigot</option><option value="bukkit">Bukkit</option><option value="purpur">Purpur</option><option value="folia">Folia</option></select></label><label>申请理由<textarea name="reason" required minlength="10" maxlength="2000" rows="4" placeholder="你希望它解决什么问题，或带来哪些玩法？"></textarea></label><p class="community-form-error" role="alert"></p><div class="community-actions"><button type="button" class="auth-btn secondary" id="resource-apply-cancel">取消</button><button type="submit" class="auth-btn">提交申请</button></div></form></dialog>
+</body>
+</html>

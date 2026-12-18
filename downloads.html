@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>整合包下载 - GCMC</title>
+    <meta name="description" content="GCMC 纯公益机械动力服务器整合包与加入指南，请在 QQ 群获取与服务器匹配的客户端。">
+    <meta name="keywords" content="GCMC, Minecraft 整合包, Simple Optimized 下载, Fabulously Optimized 下载, mrpack, Modrinth, Fabric 1.21.11, 原版配置, 我的世界整合包">
+    <meta name="author" content="GCMC 团队">
+    <meta name="robots" content="index, follow">
+    <meta name="theme-color" content="#286449">
+    <link rel="canonical" href="https://mc.acmcdev.top/downloads.html">
+    <link rel="icon" type="image/png" href="images/server-icon.png">
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+    <link rel="dns-prefetch" href="https://api.mcstatus.io">
+    <!-- Open Graph -->
+    <meta property="og:title" content="整合包下载 - GCMC">
+    <meta property="og:description" content="获取 GCMC 纯公益机械动力服务器整合包，了解安装与联机步骤。">
+    <meta property="og:image" content="https://mc.acmcdev.top/images/server-icon.png">
+    <meta property="og:url" content="https://mc.acmcdev.top/downloads.html">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="GCMC">
+    <meta property="og:locale" content="zh_CN">
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="整合包下载 - GCMC">
+    <meta name="twitter:description" content="获取 GCMC 纯公益机械动力服务器整合包，了解安装与联机步骤。">
+    <meta name="twitter:image" content="https://mc.acmcdev.top/images/server-icon.png">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
+    <script>(function(){try{if(localStorage.getItem('ctmc_token')){document.documentElement.classList.add('authed');}}catch(e){}})();</script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo">
+                <img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <span class="nav-wordmark">Golden<em>Carrot</em>MC</span>
+            </a>
+
+            <button class="hamburger" id="hamburger-btn" aria-label="菜单">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link" data-page="home">首页</a></li>
+                <li><a href="status.html" class="nav-link" data-page="status">服务器状态</a></li>
+                <li><a href="downloads.html" class="nav-link active" data-page="downloads">整合包下载</a></li>
+                <li><a href="about.html" class="nav-link" data-page="about">关于我们</a></li>
+                <li id="nav-login"><a href="login.html" class="nav-link nav-account" title="账号"><i class="fas fa-right-to-bracket"></i><span class="account-label">账号</span></a></li>
+                <li id="nav-profile" style="display:none;"><a href="login.html" class="nav-link profile-nav">个人中心</a></li>
+            </ul>
+
+            <div class="theme-toggle">
+                <button id="theme-toggle-btn" aria-label="切换主题">
+                    <i class="fas fa-moon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主内容区域 -->
+    <main class="main-content">
+        <section id="downloads" class="page active">
+            <div class="container">
+                <h1 id="download-page-title">下载</h1>
+                <p id="download-page-subtitle" class="page-subtitle">获取配套整合包，加入 GCMC 纯公益机械动力服务器</p>
+
+                <div class="download-list">
+                    <article class="download-card">
+                        <div class="download-card-icon"><img src="images/mc-items/golden_carrot.png" alt="GCMC" width="56" height="56"></div>
+                        <div class="download-card-body">
+                            <div class="download-card-head"><h2 class="download-card-title">纯公益机械动力服务器整合包</h2><span class="badge badge-official">加入必备</span></div>
+                            <p class="download-card-note">请加入 QQ 群获取服务器当前使用的整合包及安装说明。游戏版本、模组加载器和 Mod 列表须与服务器一致；通用优化整合包不能直接作为本服客户端使用。</p>
+                            <div class="download-card-actions"><a class="btn btn-primary" href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener"><i class="fas fa-users"></i> 加入 QQ 群获取整合包</a></div>
+                        </div>
+                    </article>
+                </div>
+                <!-- 安装指南 -->
+                <section class="install-guide">
+                    <h2><i class="fas fa-book"></i> 安装指南</h2>
+                    <div class="guide-steps">
+                        <div class="step">
+                            <div class="step-number">1</div>
+                            <div class="step-content">
+                                <h3>下载启动器</h3>
+                                <p>推荐使用 <strong>Modrinth App</strong>（跨平台，对 mrpack 原生支持），或 <strong>Prism Launcher</strong>、<strong>PCL2</strong>、<strong>HMCL</strong>。</p>
+                                <div class="step-links">
+                                    <a href="https://modrinth.com/app" target="_blank" rel="noopener" class="link-chip">Modrinth App <i class="fas fa-external-link-alt"></i></a>
+                                    <a href="https://prismlauncher.org/" target="_blank" rel="noopener" class="link-chip">Prism Launcher <i class="fas fa-external-link-alt"></i></a>
+                                    <a href="https://afdian.com/a/LTCat" target="_blank" rel="noopener" class="link-chip">PCL2 <i class="fas fa-external-link-alt"></i></a>
+                                    <a href="https://hmcl.huangyuhui.net/" target="_blank" rel="noopener" class="link-chip">HMCL <i class="fas fa-external-link-alt"></i></a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="step">
+                            <div class="step-number">2</div>
+                            <div class="step-content">
+                                <h3>导入整合包</h3>
+                                <p>
+                                    <strong>使用服务器整合包</strong>：按照群内说明导入客户端，确认游戏版本、模组加载器和 Mod 与服务器一致。
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="step">
+                            <div class="step-number">3</div>
+                            <div class="step-content">
+                                <h3>添加服务器</h3>
+                                <p>实例启动页 → 添加服务器，地址：</p>
+                                <div class="copy-row">
+                                    <code class="server-address" data-copy="mc.ctfun.top">mc.ctfun.top</code>
+                                    <button class="copy-btn" data-copy="mc.ctfun.top" aria-label="复制服务器地址">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="step">
+                            <div class="step-number">4</div>
+                            <div class="step-content">
+                                <h3>进入游戏</h3>
+                                <p>启动实例 → 多人游戏 → 选择 GCMC 纯公益机械动力服务器 → 开始冒险。</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+            </div>
+        </section>
+    </main>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <h3>GCMC Create</h3>
+                <p>纯公益机械动力服务器</p>
+                <p>让齿轮转动，让创意生长。</p>
+            </div>
+            <div class="footer-cols">
+                <div class="footer-col">
+                    <h4>导航</h4>
+                    <ul>
+                        <li><a href="index.html">首页</a></li>
+                        <li><a href="status.html">状态</a></li>
+                        <li><a href="downloads.html">下载</a></li>
+                        <li><a href="about.html">关于</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>加入</h4>
+                    <ul>
+                        <li><a href="#" data-copy="mc.ctfun.top" aria-label="复制服务器地址 mc.ctfun.top">复制地址</a></li>
+                        <li><a href="downloads.html">客户端</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">QQ群</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>交流</h4>
+                    <ul>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">群聊</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">反馈</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 GoldenCarrotMC · 纯公益社区</span>
+            <span>非 Minecraft 官方服务器，与 Mojang Studios 和 Microsoft 无关联</span>
+        </div>
+    </footer>
+
+    <script type="module" src="js/main.js?v=20261027-create"></script>
+</body>
+</html>

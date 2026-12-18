@@ -1,0 +1,361 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>登录 - GCMC</title>
+    <meta name="description" content="登录 GCMC 账号">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#286449">
+    <link rel="canonical" href="https://mc.acmcdev.top/login.html">
+    <link rel="icon" type="image/png" href="images/server-icon.png">
+    <script>(function(){try{var t=localStorage.getItem('theme');if(t==='auto')t=matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light';document.documentElement.className=t+'-theme';}catch(e){document.documentElement.className='light-theme';}})();</script>
+    <link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+    <noscript><link rel="stylesheet" href="vendor/fontawesome/css/all.min.css"></noscript>
+    <link rel="stylesheet" href="css/style.css?v=20261027-scrollbars-1">
+    <link rel="stylesheet" href="css/auth.css?v=20261027-2">
+    <!-- ALTCHA：先加载中文翻译，再加载主组件（module 脚本按顺序执行，保证 language 生效） -->
+    <script type="module" src="https://cdn.jsdelivr.net/gh/altcha-org/altcha/dist/i18n/zh-cn.min.js"></script>
+    <script type="module" src="https://cdn.jsdelivr.net/gh/altcha-org/altcha/dist/main/altcha.min.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="index.html" class="nav-logo"><img src="images/mc-items/golden_carrot.png" alt="GCMC Logo" class="logo-image">
+                <span class="nav-wordmark">Golden<em>Carrot</em>MC</span></a>
+            <button class="hamburger" id="hamburger-btn" aria-label="菜单"><span></span><span></span><span></span></button>
+            <ul class="nav-menu">
+                <li><a href="index.html" class="nav-link">首页</a></li>
+                <li><a href="status.html" class="nav-link">服务器状态</a></li>
+                <li><a href="downloads.html" class="nav-link">整合包下载</a></li>
+                <li><a href="about.html" class="nav-link">关于我们</a></li>
+                <li><a href="login.html" class="nav-link nav-account" title="账号"><i class="fas fa-right-to-bracket"></i><span class="account-label">账号</span></a></li>
+            </ul>
+            <div class="theme-toggle"><button id="theme-toggle-btn" aria-label="切换主题"><i class="fas fa-moon"></i></button></div>
+        </div>
+    </nav>
+
+    <main class="main-content">
+        <div class="auth-page">
+            <!-- 登录 / 注册切换（右上角） -->
+            <div class="auth-toggle" role="tablist" aria-label="账号操作">
+                <button type="button" class="auth-toggle-btn active" id="mode-login" data-mode="login" role="tab" aria-selected="true">登录</button>
+                <button type="button" class="auth-toggle-btn" id="mode-register" data-mode="register" role="tab" aria-selected="false">注册</button>
+            </div>
+
+            <!-- 登录卡片 -->
+            <div class="auth-card" id="login-card">
+                <div class="auth-header">
+                    <h1><i class="fas fa-sign-in-alt"></i> 登录</h1>
+                    <p>登录 GCMC 账号以访问更多功能</p>
+                </div>
+                <form id="login-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="login-username"><i class="fas fa-user"></i> 用户名</label>
+                        <input type="text" id="login-username" placeholder="请输入用户名" required autocomplete="username">
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password"><i class="fas fa-lock"></i> 密码</label>
+                        <input type="password" id="login-password" placeholder="请输入密码" required autocomplete="current-password">
+                    </div>
+                    <div class="altcha-row"><altcha-widget id="altcha-widget" language="zh-cn" challenge="/api/altcha/challenge"></altcha-widget></div>
+                    <label class="check-row">
+                        <input type="checkbox" id="remember-me"> 记住我（30天免登录）
+                    </label>
+                    <button type="submit" class="auth-btn" id="login-btn"><i class="fas fa-sign-in-alt"></i> 登录</button>
+                </form>
+                <div class="auth-footer">
+                    <p>还没有账号？<button type="button" class="link-btn" data-switch="register">立即注册</button></p>
+                </div>
+            </div>
+
+            <!-- 注册卡片（默认隐藏） -->
+            <div class="auth-card" id="register-card" style="display:none;">
+                <div class="auth-header">
+                    <h1><i class="fas fa-user-plus"></i> 注册</h1>
+                    <p>创建 GCMC 账号，加入我们的社区</p>
+                </div>
+                <form id="register-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="register-username"><i class="fas fa-user"></i> 用户名</label>
+                        <input type="text" id="register-username" placeholder="2-20个字符，支持中英文、数字、下划线" required autocomplete="username" minlength="2" maxlength="20">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-email"><i class="fas fa-envelope"></i> 邮箱</label>
+                        <input type="email" id="register-email" placeholder="请输入邮箱地址" required autocomplete="email">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password"><i class="fas fa-lock"></i> 密码</label>
+                        <input type="password" id="register-password" placeholder="至少 6 个字符" required autocomplete="new-password" minlength="6">
+                    </div>
+                    <div class="form-group">
+                        <label for="register-password2"><i class="fas fa-check-circle"></i> 确认密码</label>
+                        <input type="password" id="register-password2" placeholder="请再次输入密码" required autocomplete="new-password" minlength="6">
+                    </div>
+                    <div class="altcha-row"><altcha-widget id="altcha-register-widget" language="zh-cn" challenge="/api/altcha/challenge"></altcha-widget></div>
+                    <button type="submit" class="auth-btn" id="register-btn"><i class="fas fa-user-plus"></i> 注册</button>
+                </form>
+                <div class="auth-footer">
+                    <p>已有账号？<button type="button" class="link-btn" data-switch="login">立即登录</button></p>
+                </div>
+            </div>
+
+            <!-- 2FA 验证卡片（默认隐藏） -->
+            <div class="auth-card" id="2fa-card" style="display:none;">
+                <div class="auth-header">
+                    <h1><i class="fas fa-shield-alt"></i> 两步验证</h1>
+                    <p>你的账号已启用两步验证，请输入身份验证器中的动态码</p>
+                </div>
+                <form id="2fa-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="2fa-code"><i class="fas fa-key"></i> 验证码</label>
+                        <input type="text" id="2fa-code" placeholder="输入 6 位验证码" required
+                            maxlength="6" inputmode="numeric" autocomplete="one-time-code">
+                    </div>
+                    <button type="submit" class="auth-btn" id="2fa-btn"><i class="fas fa-check"></i> 验证并登录</button>
+                    <button type="button" class="auth-btn secondary" id="cancel-2fa-btn">返回密码登录</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">
+                <img src="images/mc-items/golden_carrot.png" alt="GoldenCarrotMC" class="footer-logo">
+                <h3>GCMC Create</h3>
+                <p>纯公益机械动力服务器</p>
+                <p>让齿轮转动，让创意生长。</p>
+            </div>
+            <div class="footer-cols">
+                <div class="footer-col">
+                    <h4>导航</h4>
+                    <ul>
+                        <li><a href="index.html">首页</a></li>
+                        <li><a href="status.html">状态</a></li>
+                        <li><a href="downloads.html">下载</a></li>
+                        <li><a href="about.html">关于</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>加入</h4>
+                    <ul>
+                        <li><a href="#" data-copy="mc.ctfun.top" aria-label="复制服务器地址 mc.ctfun.top">复制地址</a></li>
+                        <li><a href="downloads.html">客户端</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">QQ群</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>交流</h4>
+                    <ul>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">群聊</a></li>
+                        <li><a href="https://qm.qq.com/q/tyWi6ROzTy" target="_blank" rel="noopener noreferrer">反馈</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <span>&copy; 2026 GoldenCarrotMC · 纯公益社区</span>
+            <span>非 Minecraft 官方服务器，与 Mojang Studios 和 Microsoft 无关联</span>
+        </div>
+    </footer>
+
+    <script type="module">
+        import { initTheme, bindThemeToggle } from './js/theme.js';
+        import { showToast } from './js/ui.js';
+        import { login, register, verify2FA, isLoggedIn, fetchProfile, clearToken } from './js/auth.js';
+        import { sha256 } from './js/crypto.js';
+
+        initTheme();
+        bindThemeToggle();
+        document.getElementById('hamburger-btn')?.addEventListener('click', () => document.body.classList.toggle('nav-open'));
+
+        // 验证旧 token 是否有效，无效则清除（避免跳转 profile 后 401 死循环）
+        if (isLoggedIn()) {
+            try {
+                await fetchProfile();
+                window.location.href = '/profile.html';
+            } catch {
+                clearToken();
+                localStorage.removeItem('ctmc_user');
+            }
+        }
+
+        let tempToken = null;
+        let rememberMeVal = false;
+        let currentMode = 'login';
+        // 登录 / 注册 两种模式的卡片、表单、验证码控件映射
+        const MODES = {
+            login:    { card: 'login-card',    form: 'login-form',    widget: 'altcha-widget',          payload: '' },
+            register: { card: 'register-card', form: 'register-form', widget: 'altcha-register-widget', payload: '' }
+        };
+
+        // ===== 登录 / 注册 切换 =====
+        function switchMode(mode) {
+            if (mode === currentMode) return;
+            currentMode = mode;
+            const isReg = mode === 'register';
+            document.getElementById('login-card').style.display = isReg ? 'none' : '';
+            document.getElementById('register-card').style.display = isReg ? '' : 'none';
+            document.getElementById('mode-login').classList.toggle('active', !isReg);
+            document.getElementById('mode-register').classList.toggle('active', isReg);
+            document.getElementById('mode-login').setAttribute('aria-selected', String(!isReg));
+            document.getElementById('mode-register').setAttribute('aria-selected', String(isReg));
+            const first = document.querySelector(`#${MODES[mode].card} input`);
+            if (first) first.focus();
+        }
+        document.querySelectorAll('.auth-toggle-btn').forEach(btn =>
+            btn.addEventListener('click', () => switchMode(btn.dataset.mode)));
+        document.querySelectorAll('[data-switch]').forEach(btn =>
+            btn.addEventListener('click', (e) => { e.preventDefault(); switchMode(btn.dataset.switch); }));
+        // 支持 login.html#login / #register 直达
+        const hashMode = location.hash === '#register' ? 'register' : (location.hash === '#login' ? 'login' : null);
+        if (hashMode && hashMode !== currentMode) switchMode(hashMode);
+
+        // ===== ALTCHA 人机验证（自托管 PoW，无第三方隐私风险） =====
+        function getWidget(mode) { return document.getElementById(MODES[mode].widget); }
+        // 通过 statechange 事件捕获已验证的 payload（官方推荐方式，比 el.value 更可靠）
+        function bindAltcha(mode) {
+            const el = getWidget(mode);
+            if (!el || el.__altchaBound) return;
+            el.__altchaBound = true;
+            el.addEventListener('statechange', (e) => {
+                if (e.detail && e.detail.state === 'verified' && e.detail.payload) {
+                    MODES[mode].payload = e.detail.payload;
+                }
+            });
+        }
+        // 读取 widget 解算结果（base64 payload），未完成验证时为空
+        function getAltchaPayload(mode) {
+            const el = getWidget(mode);
+            const v = (el && el.value) ? el.value : '';
+            return MODES[mode].payload || v;
+        }
+        function resetAltcha(mode) {
+            MODES[mode].payload = '';
+            const el = getWidget(mode);
+            if (el && typeof el.reset === 'function') el.reset();
+        }
+        // 同步主题到 widget，并指定中文文案（由 i18n 文件 + language 提供）
+        function applyAltchaTheme(mode) {
+            const el = getWidget(mode);
+            if (!el) return;
+            const dark = document.documentElement.classList.contains('dark-theme');
+            el.setAttribute('theme', dark ? 'dark' : 'light');
+            // language：加载 dist/i18n/zh-cn.min.js 后按此语言渲染中文
+            el.setAttribute('language', 'zh-cn');
+            // auto 必须开启：否则挑战不会自动解算，value 为空，登录/注册会误报"请完成人机验证"
+            el.setAttribute('auto', 'on');
+        }
+        // 初始化两个 widget；themechange 时同步（含隐藏的注册控件）
+        ['login', 'register'].forEach(m => { applyAltchaTheme(m); bindAltcha(m); });
+        window.addEventListener('load', () => { ['login', 'register'].forEach(m => { applyAltchaTheme(m); bindAltcha(m); }); });
+        window.addEventListener('themechange', () => { ['login', 'register'].forEach(m => applyAltchaTheme(m)); });
+
+        // ===== 登录表单 =====
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('login-username').value.trim();
+            const password = document.getElementById('login-password').value;
+            rememberMeVal = document.getElementById('remember-me').checked;
+            const btn = document.getElementById('login-btn');
+
+            if (!username || !password) { showToast('请输入用户名和密码', { type: 'error' }); return; }
+
+            // 获取 ALTCHA 解算 payload
+            const altcha = getAltchaPayload('login');
+            if (!altcha) { showToast('请完成人机验证', { type: 'error' }); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 登录中...';
+
+            try {
+                // SHA256 客户端哈希后传输，密码原文不离开浏览器
+                const hashedPassword = await sha256(password);
+                const data = await login(username, hashedPassword, rememberMeVal, altcha);
+                if (data.require2FA) {
+                    if (!data.tempToken) { showToast('服务器返回异常，请重试', { type: 'error' }); btn.disabled = false; btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录'; return; }
+                    tempToken = data.tempToken;
+                    document.getElementById('login-card').style.display = 'none';
+                    document.getElementById('2fa-card').style.display = '';
+                    document.getElementById('2fa-code').focus();
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+                } else {
+                    showToast('登录成功！');
+                    setTimeout(() => { window.location.href = '/profile.html'; }, 500);
+                }
+            } catch (err) {
+                showToast(err.message, { type: 'error' });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> 登录';
+            } finally {
+                resetAltcha('login');
+            }
+        });
+
+        // ===== 注册表单 =====
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('register-btn');
+            if (btn.disabled) return;
+            const username = document.getElementById('register-username').value.trim();
+            const email = document.getElementById('register-email').value.trim();
+            const password = document.getElementById('register-password').value;
+            const password2 = document.getElementById('register-password2').value;
+
+            if (!username || !email || !password) { showToast('请填写所有字段', { type: 'error' }); return; }
+            if (password !== password2) { showToast('两次输入的密码不一致', { type: 'error' }); return; }
+
+            const altcha = getAltchaPayload('register');
+            if (!altcha) { showToast('请完成人机验证', { type: 'error' }); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 注册中...';
+
+            try {
+                const hashedPassword = await sha256(password);
+                await register(username, email, hashedPassword, '', altcha);
+                showToast('注册成功！请登录');
+                setTimeout(() => { window.location.href = '/login.html#login'; }, 800);
+            } catch (err) {
+                showToast(err.message, { type: 'error' });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-plus"></i> 注册';
+            } finally {
+                resetAltcha('register');
+            }
+        });
+
+        // ===== 2FA 验证表单 =====
+        document.getElementById('2fa-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const code = document.getElementById('2fa-code').value.trim();
+            const btn = document.getElementById('2fa-btn');
+
+            if (!code || code.length !== 6) { showToast('请输入 6 位验证码', { type: 'error' }); return; }
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> 验证中...';
+
+            try {
+                await verify2FA(tempToken, code, rememberMeVal);
+                showToast('登录成功！');
+                setTimeout(() => { window.location.href = '/profile.html'; }, 500);
+            } catch (err) {
+                showToast(err.message, { type: 'error' });
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check"></i> 验证并登录';
+            }
+        });
+
+        // 返回密码登录
+        document.getElementById('cancel-2fa-btn').addEventListener('click', () => {
+            document.getElementById('2fa-card').style.display = 'none';
+            document.getElementById('login-card').style.display = '';
+            document.getElementById('2fa-code').value = '';
+            tempToken = null;
+        });
+    </script>
+</body>
+</html>

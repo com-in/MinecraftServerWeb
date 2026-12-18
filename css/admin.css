@@ -1,0 +1,518 @@
+/* ==========================================================================
+   GCMC 管理后台样式（admin.html）
+   依赖 style.css 中的 CSS 变量做主题适配
+   ========================================================================== */
+
+/* ---- 布局：侧边栏 + 内容区 ---- */
+.admin-wrap {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 1rem 2rem;
+    display: flex;
+    gap: 1.25rem;
+    align-items: flex-start;
+}
+
+.admin-sidebar {
+    width: 230px;
+    flex-shrink: 0;
+    position: sticky;
+    top: 96px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.admin-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.9rem;
+    border-radius: 0.6rem;
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--light-text);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-nav-item:hover {
+    background: var(--light-surface);
+}
+
+html.dark-theme .admin-nav-item {
+    color: var(--dark-text);
+}
+
+html.dark-theme .admin-nav-item:hover {
+    background: var(--dark-surface);
+}
+
+.admin-nav-item.active {
+    background: var(--light-accent);
+    color: #fff;
+    border-color: var(--light-accent);
+}
+
+html.dark-theme .admin-nav-item.active {
+    background: var(--dark-accent);
+    border-color: var(--dark-accent);
+    color: #08131d;
+}
+
+.admin-nav-item i {
+    width: 1.1rem;
+    text-align: center;
+}
+
+.admin-content {
+    flex: 1;
+    min-width: 0;
+}
+
+.admin-tab { display: none; }
+.admin-tab.active { display: block; }
+
+/* ---- 页面标题 ---- */
+.admin-section-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1.1rem;
+    flex-wrap: wrap;
+}
+
+.admin-section-head h1 {
+    font-size: 1.35rem;
+    margin: 0;
+    color: var(--light-text);
+}
+
+html.dark-theme .admin-section-head h1 { color: var(--dark-text); }
+
+.admin-section-head p {
+    margin: 0.2rem 0 0;
+    color: var(--light-text-secondary);
+    font-size: 0.88rem;
+}
+
+html.dark-theme .admin-section-head p { color: var(--dark-text-secondary); }
+
+/* ---- 卡片 ---- */
+.admin-card {
+    background: var(--light-surface);
+    border: 1px solid var(--light-border);
+    border-radius: 0.9rem;
+    padding: 1.25rem;
+}
+
+html.dark-theme .admin-card {
+    background: var(--dark-surface);
+    border-color: var(--dark-border);
+}
+
+/* ---- 统计概览 ---- */
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.stat-card {
+    background: var(--light-surface);
+    border: 1px solid var(--light-border);
+    border-radius: 0.9rem;
+    padding: 1rem 1.1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+}
+
+html.dark-theme .stat-card {
+    background: var(--dark-surface);
+    border-color: var(--dark-border);
+}
+
+.stat-icon {
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: 0.7rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+}
+
+.stat-icon i {
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: 1.2rem;
+    line-height: 1;
+    flex-shrink: 0;
+    color: inherit;
+    margin: 0;
+}
+
+.stat-icon.blue { background: #286449; }
+.stat-icon.green { background: #27ae60; }
+.stat-icon.red { background: #e74c3c; }
+.stat-icon.orange { background: #e67e22; }
+
+.stat-num {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--light-text);
+}
+
+html.dark-theme .stat-num { color: var(--dark-text); }
+
+.stat-label {
+    font-size: 0.82rem;
+    color: var(--light-text-secondary);
+}
+
+html.dark-theme .stat-label { color: var(--dark-text-secondary); }
+
+/* ---- 用户管理：工具栏 ---- */
+.admin-toolbar {
+    display: flex;
+    gap: 0.6rem;
+    align-items: center;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+.admin-search {
+    flex: 1;
+    min-width: 180px;
+    padding: 0.45rem 0.75rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--light-border);
+    background: var(--light-surface);
+    color: var(--light-text);
+    font-size: 0.9rem;
+}
+
+html.dark-theme .admin-search {
+    background: var(--dark-surface);
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+
+.admin-search:focus { outline: 2px solid var(--light-accent); outline-offset: 1px; }
+
+/* ---- 表格 ---- */
+.table-scroll { overflow-x: auto; }
+
+.admin-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+}
+
+.admin-table th,
+.admin-table td {
+    text-align: left;
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid var(--light-border);
+    white-space: nowrap;
+}
+
+html.dark-theme .admin-table th,
+html.dark-theme .admin-table td { border-color: var(--dark-border); }
+
+.admin-table th {
+    font-weight: 600;
+    color: var(--light-text-secondary);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+html.dark-theme .admin-table th { color: var(--dark-text-secondary); }
+
+.admin-table tbody tr:hover { background: rgba(40, 100, 73, 0.06); }
+html.dark-theme .admin-table tbody tr:hover { background: rgba(79, 195, 247, 0.08); }
+
+.user-cell { display: flex; flex-direction: column; }
+.user-cell strong { color: var(--light-text); }
+html.dark-theme .user-cell strong { color: var(--dark-text); }
+.user-cell small { color: var(--light-text-secondary); font-size: 0.78rem; }
+html.dark-theme .user-cell small { color: var(--dark-text-secondary); }
+
+/* ---- 徽章 ---- */
+.badge {
+    display: inline-block;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.badge.admin { background: #286449; color: #fff; }
+.badge.user { background: #e0e6ed; color: #3c4858; }
+html.dark-theme .badge.user { background: #3a3f4b; color: #d0d4dc; }
+.badge.active { background: #d4f0df; color: #1e7d43; }
+html.dark-theme .badge.active { background: #1f5c39; color: #7be0a8; }
+.badge.banned { background: #fbdcdc; color: #b3322e; }
+html.dark-theme .badge.banned { background: #6b2a27; color: #ffb0ab; }
+.badge.verified { background: #d4f0df; color: #1e7d43; }
+html.dark-theme .badge.verified { background: #1f5c39; color: #7be0a8; }
+.badge.unverified { background: #fbe9d4; color: #b06a16; }
+html.dark-theme .badge.unverified { background: #6b4a1d; color: #ffd18a; }
+
+/* ---- 操作小按钮 ---- */
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 0.45rem;
+    border: 1px solid transparent;
+    background: none;
+    color: var(--light-text-secondary);
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+html.dark-theme .icon-btn { color: var(--dark-text-secondary); }
+
+.icon-btn:hover { background: var(--light-surface); border-color: var(--light-border); color: var(--light-text); }
+html.dark-theme .icon-btn:hover { background: var(--dark-surface); border-color: var(--dark-border); color: var(--dark-text); }
+
+.icon-btn.primary:hover { color: #286449; }
+.icon-btn.success:hover { color: #27ae60; }
+.icon-btn.danger:hover { color: #e74c3c; }
+
+/* ---- 消息提示 ---- */
+.admin-msg {
+    display: none;
+    padding: 0.6rem 0.9rem;
+    border-radius: 0.6rem;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.admin-msg.show { display: block; }
+.admin-msg.ok { background: #d4f0df; color: #1e7d43; }
+.admin-msg.err { background: #fbdcdc; color: #b3322e; }
+html.dark-theme .admin-msg.ok { background: #1f5c39; color: #7be0a8; }
+html.dark-theme .admin-msg.err { background: #6b2a27; color: #ffb0ab; }
+
+/* ---- 空状态 / 加载 ---- */
+.admin-empty {
+    text-align: center;
+    padding: 2rem 1rem;
+    color: var(--light-text-secondary);
+    font-size: 0.9rem;
+}
+html.dark-theme .admin-empty { color: var(--dark-text-secondary); }
+
+.loading-line { color: var(--light-text-secondary); opacity: 0.6; }
+html.dark-theme .loading-line { color: var(--dark-text-secondary); }
+
+/* ---- 后台整体按钮缩小 ---- */
+.main-content .auth-btn {
+    padding: 0.5rem 1rem;
+    font-size: 0.85rem;
+    gap: 0.4rem;
+    border-radius: 0.55rem;
+}
+
+.main-content .icon-btn {
+    width: 24px;
+    height: 24px;
+    font-size: 0.78rem;
+}
+
+/* ---- 弹窗 ---- */
+.modal-mask {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    z-index: 2000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 5vh 1rem 1rem;
+}
+.modal-mask.show { display: flex; }
+
+.modal {
+    width: 100%;
+    max-width: 480px;
+    background: var(--light-surface);
+    border: 1px solid var(--light-border);
+    border-radius: 0.9rem;
+    padding: 1.4rem;
+}
+html.dark-theme .modal { background: var(--dark-surface); border-color: var(--dark-border); }
+
+.modal h3 { margin: 0 0 0.2rem; color: var(--light-text); }
+html.dark-theme .modal h3 { color: var(--dark-text); }
+.modal .modal-sub { margin: 0 0 1rem; color: var(--light-text-secondary); font-size: 0.85rem; }
+html.dark-theme .modal .modal-sub { color: var(--dark-text-secondary); }
+
+.modal-row { margin-bottom: 0.85rem; }
+.modal-row label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+    color: var(--light-text-secondary);
+}
+html.dark-theme .modal-row label { color: var(--dark-text-secondary); }
+
+.modal-row input,
+.modal-row select {
+    width: 100%;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--light-border);
+    background: var(--light-surface);
+    color: var(--light-text);
+    font-size: 0.9rem;
+    box-sizing: border-box;
+}
+html.dark-theme .modal-row input,
+html.dark-theme .modal-row select {
+    background: #1e1e1e;
+    border-color: var(--dark-border);
+    color: var(--dark-text);
+}
+.modal-row input:focus,
+.modal-row select:focus { outline: 2px solid var(--light-accent); outline-offset: 1px; }
+
+.modal-actions {
+    display: flex;
+    gap: 0.6rem;
+    justify-content: flex-end;
+    margin-top: 1.1rem;
+}
+
+.modal .auth-btn { padding: 0.5rem 1.1rem; font-size: 0.9rem; }
+
+/* 背包查询：更宽的弹窗 */
+.modal.modal-lg { max-width: 660px; max-height: 82vh; display: flex; flex-direction: column; }
+.modal-lg #inv-body { overflow-y: auto; }
+
+/* 背包统计条 */
+.inv-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.6rem; margin-bottom: 0.9rem; }
+.inv-stat { background: var(--light-surface); border: 1px solid var(--light-border); border-radius: 0.6rem; padding: 0.5rem 0.7rem; text-align: center; }
+html.dark-theme .inv-stat { background: #1e1e1e; border-color: var(--dark-border); }
+.inv-stat .v { font-size: 1.05rem; font-weight: 700; color: var(--light-text); }
+html.dark-theme .inv-stat .v { color: var(--dark-text); }
+.inv-stat .k { font-size: 0.74rem; color: var(--light-text-secondary); }
+html.dark-theme .inv-stat .k { color: var(--dark-text-secondary); }
+
+/* 背包分栏 */
+.inv-section { margin-bottom: 0.85rem; }
+.inv-section > h4 { margin: 0 0 0.4rem; font-size: 0.82rem; font-weight: 600; color: var(--light-text-secondary); }
+html.dark-theme .inv-section > h4 { color: var(--dark-text-secondary); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 0.45rem; }
+
+/* 单个物品格 */
+.inv-slot { position: relative; background: var(--light-surface); border: 1px solid var(--light-border); border-radius: 0.45rem; padding: 0.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; overflow: hidden; }
+html.dark-theme .inv-slot { background: #1e1e1e; border-color: var(--dark-border); }
+.inv-slot img { width: 30px; height: 30px; image-rendering: pixelated; }
+.inv-slot .cnt { position: absolute; right: 3px; bottom: 2px; font-size: 0.72rem; font-weight: 700; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+.inv-slot .nm { font-size: 0.66rem; line-height: 1.05; color: var(--light-text); text-align: center; word-break: break-all; max-height: 2.1em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+html.dark-theme .inv-slot .nm { color: var(--dark-text); }
+.inv-slot .dmg { position: absolute; left: 3px; bottom: 2px; font-size: 0.66rem; color: #ff5a5a; text-shadow: 0 1px 2px rgba(0,0,0,0.9); }
+.inv-slot:hover { border-color: var(--light-accent); }
+
+/* 系统设置子页签 */
+.admin-subtabs { display: flex; gap: 0.4rem; margin-bottom: 1rem; border-bottom: 1px solid var(--light-border); padding-bottom: 0.35rem; flex-wrap: wrap; }
+html.dark-theme .admin-subtabs { border-bottom-color: var(--dark-border); }
+.admin-subtab {
+    border: 1px solid var(--light-border); background: transparent;
+    color: var(--light-text-secondary); padding: 0.45rem 1rem; border-radius: 0.5rem;
+    font-size: 0.88rem; font-weight: 600; cursor: pointer; transition: all .15s;
+}
+html.dark-theme .admin-subtab { border-color: var(--dark-border); color: var(--dark-text-secondary); }
+.admin-subtab:hover { border-color: var(--light-accent); color: var(--light-text); }
+html.dark-theme .admin-subtab:hover { border-color: var(--dark-accent); color: var(--dark-text); }
+.admin-subtab.active { background: var(--light-accent); border-color: var(--light-accent); color: #fff; }
+html.dark-theme .admin-subtab.active { background: var(--dark-accent); border-color: var(--dark-accent); }
+
+/* SMTP 配置表单 */
+.smtp-form { max-width: 520px; }
+
+/* 密码结果框 */
+.pw-result {
+    margin-top: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.5rem;
+    background: rgba(40, 100, 73, 0.12);
+    font-family: monospace;
+    font-size: 0.95rem;
+    word-break: break-all;
+    user-select: all;
+    border: 1px dashed var(--light-border);
+}
+html.dark-theme .pw-result { border-color: var(--dark-border); }
+
+/* 绑定账号列表 */
+.bind-list { list-style: none; margin: 0; padding: 0; }
+.bind-list li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--light-border);
+    font-size: 0.88rem;
+}
+html.dark-theme .bind-list li { border-color: var(--dark-border); }
+.bind-list li:last-child { border-bottom: none; }
+.bind-list small { color: var(--light-text-secondary); }
+html.dark-theme .bind-list small { color: var(--dark-text-secondary); }
+
+/* ---- 备份区 ---- */
+.admin-empty-restore { border-top: 1px solid var(--light-border); margin-top: 1.25rem; padding-top: 1.1rem; }
+html.dark-theme .admin-empty-restore { border-color: var(--dark-border); }
+
+/* 设置列表 */
+.setting-row { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.7rem 0; border-bottom: 1px solid var(--light-border); }
+html.dark-theme .setting-row { border-color: var(--dark-border); }
+.setting-row:last-child { border-bottom: none; }
+.setting-info { flex: 1; min-width: 0; }
+.setting-info code { font-size: 0.9rem; font-weight: 600; color: var(--light-text); }
+html.dark-theme .setting-info code { color: var(--dark-text); }
+.setting-info p { margin: 0.2rem 0 0; font-size: 0.8rem; color: var(--light-text-secondary); }
+html.dark-theme .setting-info p { color: var(--dark-text-secondary); }
+.setting-auth {
+    width: 260px;
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.5rem;
+    border: 1px solid var(--light-border);
+    background: var(--light-surface);
+    color: var(--light-text);
+    font-size: 0.88rem;
+    box-sizing: border-box;
+}
+html.dark-theme .setting-auth { background: #1e1e1e; border-color: var(--dark-border); color: var(--dark-text); }
+.setting-auth:focus { outline: 2px solid var(--light-accent); outline-offset: 1px; }
+
+/* ---- 响应式 ---- */
+@media (max-width: 820px) {
+    .admin-wrap { flex-direction: column; }
+    .admin-sidebar {
+        width: 100%;
+        position: static;
+        flex-direction: row;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 0.25rem;
+    }
+    .admin-nav-item { flex-shrink: 0; }
+    .setting-row { flex-direction: column; }
+    .setting-auth { width: 100%; }
+}

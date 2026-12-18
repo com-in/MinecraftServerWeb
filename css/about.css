@@ -1,0 +1,46 @@
+/* About GCMC Create: scoped editorial layout. */
+.about-create { width: calc(100% - 4rem); max-width: 1200px; margin-left: auto; margin-right: auto; --about-muted: var(--light-text-secondary); --about-line: var(--light-border); --about-panel: var(--light-surface); --about-link: var(--light-accent); padding-bottom: 3rem; }
+html.dark-theme .about-create { --about-muted: var(--dark-text-secondary); --about-line: var(--dark-border); --about-panel: var(--dark-surface); --about-link: var(--dark-accent); }
+.about-intro { display: grid; grid-template-columns: 1.35fr 1fr; align-items: center; gap: 4rem; padding: 4.5rem 0; }
+.about-kicker { font-size: .75rem; letter-spacing: .1em; font-weight: 700; color: var(--about-link); margin-bottom: 1.25rem; }
+.about-kicker span { display: inline-block; margin-left: .6rem; padding: .2rem .6rem; color: inherit; border: 1px solid var(--about-line); border-radius: 99px; letter-spacing: 0; }
+.about-intro h1 { font-size: clamp(2.5rem, 4.5vw, 4rem); line-height: 1.2; letter-spacing: -.045em; margin-bottom: 1.5rem; }
+.about-lead { color: var(--about-muted); max-width: 38rem; font-size: 1.05rem; line-height: 1.95; }
+.about-actions { display: flex; flex-wrap: wrap; gap: .8rem; margin-top: 1.75rem; }
+.about-server { padding: 2rem; border: 1px solid var(--about-line); border-radius: 1.25rem; background: radial-gradient(ellipse at top right, rgba(187,134,45,.12), transparent 70%), var(--about-panel); }
+.about-server > img { image-rendering: pixelated; margin-bottom: 1.5rem; }
+.about-server .about-kicker { margin-bottom: .6rem; }
+.about-server h2 { font-size: 1.45rem; letter-spacing: -.025em; }
+.about-server dl { margin-top: 1.5rem; }
+.about-server dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; padding: .9rem 0; border-bottom: 1px solid var(--about-line); font-size: .9rem; }
+.about-server dt, .about-server-note { color: var(--about-muted); }
+.about-server dd { margin: 0; font-weight: 600; }
+.about-copy { font: inherit; color: var(--about-link); background: transparent; border: 0; cursor: pointer; padding: .1rem; }
+.about-copy i { margin-left: .4rem; font-size: .8rem; }
+.about-server-note { margin-top: 1rem; font-size: .8rem; }
+.about-block { padding: 3.5rem 0; border-top: 1px solid var(--about-line); }
+.about-section-heading { max-width: 46rem; margin-bottom: 2rem; }
+.about-create h2 { line-height: 1.4; }
+.about-section-heading h2, .about-values h2, .about-invite h2 { font-size: clamp(1.6rem, 2.8vw, 2.25rem); letter-spacing: -.035em; }
+.about-section-heading > p:last-child { color: var(--about-muted); line-height: 1.85; margin-top: 1rem; }
+.about-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+.about-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.about-panel { padding: 1.75rem; border: 1px solid var(--about-line); border-radius: 1rem; background: var(--about-panel); }
+.about-number { display: block; color: var(--brand-gold); font-size: .8rem; font-weight: 700; margin-bottom: 1.75rem; }
+.about-panel h3 { font-size: 1.12rem; margin-bottom: .75rem; }
+.about-panel h3 i { color: var(--about-link); margin-right: .4rem; }
+.about-panel p, .about-values-copy p, .about-agreements p { color: var(--about-muted); font-size: .95rem; line-height: 1.9; }
+.about-panel a { display: inline-block; margin-top: 1.25rem; color: var(--about-link); text-underline-offset: 4px; font-size: .9rem; }
+.about-values { display: grid; grid-template-columns: 1fr 1.5fr; gap: 3rem; }
+.about-values-copy p + p { margin-top: 1rem; }
+.about-agreements { list-style: none; counter-reset: agreement; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 3rem; }
+.about-agreements li { counter-increment: agreement; border-top: 1px solid var(--about-line); padding: 1.25rem 0; }
+.about-agreements h3 { margin-bottom: .6rem; font-size: 1rem; }
+.about-agreements h3::before { content: '0' counter(agreement) ' / '; color: var(--brand-gold); margin-right: .5rem; font-size: .8rem; }
+.about-invite { text-align: center; padding: 3rem 1.5rem; background: var(--about-panel); border: 1px solid var(--about-line); border-radius: 1.25rem; }
+.about-invite > p:not(.about-kicker) { color: var(--about-muted); margin-top: 1rem; }
+.about-invite .about-actions { justify-content: center; }
+@media (max-width: 900px) { .about-intro { gap: 2rem; } .about-grid { grid-template-columns: 1fr; } .about-grid-two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .about-intro { grid-template-columns: 1fr; padding: 2.5rem 0; } .about-values, .about-grid-two, .about-agreements { grid-template-columns: 1fr; gap: 1.25rem; } .about-block { padding: 2.5rem 0; } .about-server, .about-panel { padding: 1.5rem; } .about-actions .hero-btn { width: 100%; justify-content: center; } .about-kicker { letter-spacing: .06em; } }
+
+@media (max-width: 640px) { .about-create { width: calc(100% - 2rem); } }
