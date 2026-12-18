@@ -68,7 +68,7 @@ exports.inject = (root) => {
       ),
   );
   for (const name of ['admin', 'login', 'profile', 'status']) {
-    const file = path.join(root, name + '.html');
+    const file = path.join(root, 'public', name + '.html');
     const bootstrap =
       '<img hidden src="/wait.png"><script>if(location.hash.startsWith("#session=")){localStorage.setItem("ctmc_token",location.hash.slice(9));history.replaceState(null,"",location.pathname)}(' +
       check.toString() +

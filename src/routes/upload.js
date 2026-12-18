@@ -8,7 +8,7 @@ const { authRequired, banCheck } = require('../middleware/auth');
 const router = express.Router();
 
 // 确保上传目录存在
-const uploadsDir = path.join(__dirname, '..', 'uploads', 'avatars');
+const uploadsDir = path.join(__dirname, '..', '..', 'uploads', 'avatars');
 if (!fs.existsSync(uploadsDir)) {
     fs.mkdirSync(uploadsDir, { recursive: true });
 }
@@ -56,7 +56,7 @@ router.post('/avatar', authRequired, banCheck, (req, res) => {
         // 删除旧头像
         const user = stmts.findById(req.user.id);
         if (user && user.avatar_url) {
-            const oldPath = path.join(__dirname, '..', user.avatar_url);
+            const oldPath = path.join(__dirname, '..', '..', user.avatar_url);
             if (fs.existsSync(oldPath) && user.avatar_url.startsWith('uploads/')) {
                 fs.unlinkSync(oldPath);
             }
@@ -73,7 +73,7 @@ router.post('/avatar', authRequired, banCheck, (req, res) => {
 router.delete('/avatar', authRequired, (req, res) => {
     const user = stmts.findById(req.user.id);
     if (user && user.avatar_url) {
-        const oldPath = path.join(__dirname, '..', user.avatar_url);
+        const oldPath = path.join(__dirname, '..', '..', user.avatar_url);
         if (fs.existsSync(oldPath) && user.avatar_url.startsWith('uploads/')) {
             fs.unlinkSync(oldPath);
         }

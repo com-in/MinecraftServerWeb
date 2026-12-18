@@ -9,12 +9,12 @@ const path = require('path');
  *   保证同一台机器上的进程重启 / 多 Worker 共享同一密钥，
  *   避免“随机密钥随进程不同”导致 CSRF / 人机验证 / JWT 偶发失败
  */
-const SECRETS_FILE = path.join(__dirname, '..', 'data', '.secrets');
+const SECRETS_FILE = path.join(__dirname, '..', '..', 'data', '.secrets');
 
 function loadOrCreate(namespace, envKey) {
     if (process.env[envKey]) return process.env[envKey];
     try {
-        const dir = path.join(__dirname, '..', 'data');
+        const dir = path.join(__dirname, '..', '..', 'data');
         fs.mkdirSync(dir, { recursive: true });
         let store = {};
         try {

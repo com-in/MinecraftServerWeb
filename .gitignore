@@ -12,6 +12,8 @@ node_modules/
 *.jar
 *.class
 /%AppData%/
+/.local/
+/deploy/local/
 /google*.html
 /CNAME
 /dom_dump.txt

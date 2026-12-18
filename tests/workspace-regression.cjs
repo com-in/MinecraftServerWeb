@@ -6,7 +6,7 @@ const Module = require('node:module');
 const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const realFetch = global.fetch;
-const source = fs.readFileSync(path.join(root, 'js/auth.js'), 'utf8').replace("import { showToast } from './ui.js';", 'const showToast = () => {};');
+const source = fs.readFileSync(path.join(root,'public/js/auth.js'), 'utf8').replace("import { showToast } from './ui.js';", 'const showToast = () => {};');
 let serial = 0;
 async function authCase(responses) {
     const values = new Map([['ctmc_token','valid-session'],['ctmc_user','{"id":1}']]);
@@ -24,8 +24,8 @@ async function authCase(responses) {
 }
 async function main(){
     for(const page of ['profile','admin']){
-        const html=fs.readFileSync(path.join(root,page+'.html'),'utf8');
-        const code=fs.readFileSync(path.join(root,'js/'+page+'.js'),'utf8');
+        const html=fs.readFileSync(path.join(root,'public',page+'.html'),'utf8');
+        const code=fs.readFileSync(path.join(root,'public/js/'+page+'.js'),'utf8');
         const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]);
         assert.equal(new Set(ids).size,ids.length,'duplicate IDs: '+page);
         const used=[...code.matchAll(/(?:getElementById|\$)\('([^']+)'\)/g)].map(match=>match[1]);
@@ -49,7 +49,7 @@ async function main(){
     assert.equal(context.values.get('ctmc_token'),'valid-session');
     console.log('PASS forbidden responses preserve login; expired sessions clear; CSRF retries once');
 
-    const workspace=fs.readFileSync(path.join(root,'js/workspace.js'),'utf8').replace("import { initCopyButtons } from './copy.js';",'const initCopyButtons = () => {};');
+    const workspace=fs.readFileSync(path.join(root,'public/js/workspace.js'),'utf8').replace("import { initCopyButtons } from './copy.js';",'const initCopyButtons = () => {};');
     const {protectSubmit}=await import('data:text/javascript;base64,'+Buffer.from(workspace).toString('base64'));
     const button={disabled:false};const form={dataset:{},setAttribute(){},removeAttribute(){},querySelectorAll:()=>[button]};
     const event={preventDefault(){},currentTarget:form};let count=0,release;
@@ -63,12 +63,12 @@ async function main(){
     const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gcmc-regression-'));
     let db;
     try {
-        fs.mkdirSync(path.join(temp,'models'));
-        const filename=path.join(temp,'models/db.js');
+        fs.mkdirSync(path.join(temp,'src','models'),{recursive:true});
+        const filename=path.join(temp,'src/models/db.js');
         const isolated=new Module(filename,module);isolated.filename=filename;isolated.paths=Module._nodeModulePaths(root);
         const normalRequire=isolated.require.bind(isolated);
         isolated.require=name=>name==='../middleware/security'?{sha256:value=>crypto.createHash('sha256').update(value).digest('hex')}:normalRequire(name);
-        isolated._compile(fs.readFileSync(path.join(root,'models/db.js'),'utf8'),filename);
+        isolated._compile(fs.readFileSync(path.join(root,'src/models/db.js'),'utf8'),filename);
         process.env.ADMIN_PASSWORD=crypto.randomBytes(24).toString('hex');
         const originalLog=console.log;
         try {console.log=()=>{};db=await isolated.exports.getDb();}finally{console.log=originalLog;}
@@ -86,17 +86,17 @@ async function main(){
         assert.equal(api.isCurrentSession(current[0].id,'older-current'),false);
         console.log('PASS current-session detection uses the exact token, including revoked sessions');
         function compile(relative, overrides) {
-            const filename=path.join(temp,relative);fs.mkdirSync(path.dirname(filename),{recursive:true});
+            const filename=path.join(temp,'src',relative);fs.mkdirSync(path.dirname(filename),{recursive:true});
             const loaded=new Module(filename,module);loaded.filename=filename;loaded.paths=Module._nodeModulePaths(root);
             const fallback=loaded.require.bind(loaded);
             loaded.require=name=>Object.prototype.hasOwnProperty.call(overrides,name)?overrides[name]:fallback(name);
-            loaded._compile(fs.readFileSync(path.join(root,relative),'utf8'),filename);return loaded.exports;
+            loaded._compile(fs.readFileSync(path.join(root,'src',relative),'utf8'),filename);return loaded.exports;
         }
         const sha256=value=>crypto.createHash('sha256').update(value).digest('hex');
         const originalWarn=console.warn;let middleware;
         try {console.warn=()=>{};middleware=compile('middleware/auth.js',{'../models/db':isolated.exports,'./keys':{loadOrCreate:()=> 'isolated-fixture-signing-key'}});}finally{console.warn=originalWarn;}
-        const overrides={'../models/tasks':require('../models/tasks'),'../models/db':isolated.exports,'../middleware/auth':middleware,'../models/mailer':{},'../middleware/security':{sha256},'../middleware/altcha':{altchaMiddleware:(req,res,next)=>next()}};
-        const keys=compile('middleware/game-key.js',{'../models/db':isolated.exports,'./security':require('../middleware/security')});
+        const overrides={'../models/tasks':require('../src/models/tasks'),'../models/db':isolated.exports,'../middleware/auth':middleware,'../models/mailer':{},'../middleware/security':{sha256},'../middleware/altcha':{altchaMiddleware:(req,res,next)=>next()}};
+        const keys=compile('middleware/game-key.js',{'../models/db':isolated.exports,'./security':require('../src/middleware/security')});
         overrides['../middleware/game-key']=keys;
         delete process.env.GAME_API_KEY;
         const key=crypto.randomBytes(32).toString('hex');
@@ -116,7 +116,7 @@ async function main(){
         console.log('PASS game key validation, rotation and environment precedence');
         const website=compile('models/website.js',{'./db':isolated.exports});
         overrides['../models/website']=website;
-        const catalogModel=require('../models/catalog');
+        const catalogModel=require('../src/models/catalog');
         overrides['../models/catalog']={project:async(source,id)=>{catalogModel.projectId(source,id);return {source,id,title:'Canonical Create',url:'https://modrinth.com/mod/create',kind:source==='hangar'?'plugin':'mod',versions:['1.20.1'],loaders:source==='hangar'?['paper']:['forge']};},search:async()=>({items:[],total:0,page:1,pageSize:12})};
         const express=require('express');const app=express();app.use(express.json());
         app.use('/api/admin',compile('routes/admin.js',overrides));app.use('/api/auth',compile('routes/auth.js',overrides));app.use('/api/community',compile('routes/community.js',overrides));

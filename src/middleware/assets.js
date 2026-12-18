@@ -2,7 +2,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { getWebsiteContent } = require('../models/website');
-const root = path.join(__dirname, '..');
+const root = path.join(__dirname, '..', '..', 'public');
 
 // One release hash covers relative ES module imports and CSS font references.
 const files = new Map();

@@ -4,7 +4,7 @@ const fs = require('fs');
 const bcrypt = require('bcryptjs');
 const { sha256 } = require('../middleware/security');
 
-const DB_PATH = path.join(__dirname, '..', 'data', 'ctmc.db');
+const DB_PATH = path.join(__dirname, '..', '..', 'data', 'ctmc.db');
 
 let db = null;
 function openDatabase(file) {

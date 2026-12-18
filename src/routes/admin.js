@@ -13,7 +13,7 @@ const { KEY: WEBSITE_KEY, getWebsiteContent, saveWebsiteContent } = require('../
 const router = express.Router();
 
 // ===== 数据备份目录 =====
-const backupsDir = path.join(__dirname, '..', 'data', 'backups');
+const backupsDir = path.join(__dirname, '..', '..', 'data', 'backups');
 if (!fs.existsSync(backupsDir)) {
     fs.mkdirSync(backupsDir, { recursive: true });
 }

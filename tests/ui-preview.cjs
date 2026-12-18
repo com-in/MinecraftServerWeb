@@ -3,7 +3,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const app = express();
-const root = path.resolve(__dirname, '..');
+const root = path.resolve(__dirname, '..', 'public');
 const user = {id:1,username:'PreviewPlayer',nickname:'示例玩家',email:'player@example.com',role:'admin',status:'active',email_verified:1,totp_enabled:0,created_at:'2026-10-01 12:00:00',avatar_url:null};
 const users = Array.from({length:29},(_,i)=>({...user,id:i+1,username:'Player'+String(i+1).padStart(2,'0'),nickname:i?'社群玩家':'示例管理员',email:`player${i+1}@example.com`,role:i?'user':'admin',status:i===4?'banned':'active',totp_enabled:i%3===0?1:0,mc_bound_count:i%2}));
 app.use('/api', (req,res)=>{
@@ -41,5 +41,5 @@ for(const page of ['profile','admin'])app.get('/'+page+'.html',(req,res)=>{
     const bootstrap='<script>localStorage.setItem("ctmc_token","ui-preview");localStorage.setItem("ctmc_user",'+JSON.stringify(JSON.stringify(user))+');</script>';
     res.type('html').send(fs.readFileSync(path.join(root,page+'.html'),'utf8').replace('<head>','<head>'+bootstrap+'<style>body[data-preview]::after{content:attr(data-preview);position:fixed;bottom:10px;right:10px;z-index:2000;background:#233b30;color:#fff;border-radius:99px;padding:6px 12px;font-size:12px;pointer-events:none}</style>').replace('<body class=', '<body data-preview="示例数据 · 只读预览" class='));
 });
-for(const folder of ['css','js','images','vendor','public'])app.use('/'+folder,express.static(path.join(root,folder)));
+for(const folder of ['css','js','images','vendor'])app.use('/'+folder,express.static(path.join(root,folder)));
 app.listen(3001,'127.0.0.1',()=>console.log('Read-only fixture http://localhost:3001/profile.html'));

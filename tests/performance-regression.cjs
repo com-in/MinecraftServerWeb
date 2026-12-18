@@ -15,23 +15,21 @@ async function main() {
   const realFetch = global.fetch;
   try {
     for (const file of [
-      'middleware',
-      'models',
-      'routes',
+      'src',
       'server.js',
-      'js',
-      'css',
-      'vendor',
-      ...['index', 'login', 'downloads', 'status', 'admin', 'profile', 'about'].map((name) => name + '.html'),
+      'public/js',
+      'public/css',
+      'public/vendor',
+      ...['index', 'login', 'downloads', 'status', 'admin', 'profile', 'about'].map((name) => 'public/'+name+'.html'),
     ]) {
       fs.cpSync(path.join(root, file), path.join(temp, file), { recursive: true });
     }
     const browser = process.argv.includes('--browser') ? require('./browser-check.cjs') : null;
     browser?.inject(temp);
     const app = require(path.join(temp, 'server'));
-    const model = require(path.join(temp, 'models/db'));
+    const model = require(path.join(temp, 'src/models/db'));
     db = await model.getDb();
-    const auth = require(path.join(temp, 'middleware/auth'));
+    const auth = require(path.join(temp, 'src/middleware/auth'));
     const user = model.stmts.findByUsername('admin');
     const token = auth.generateToken(user);
     model.sessionStmts.createSession(
@@ -54,6 +52,15 @@ async function main() {
       assert.equal(response.status, 200, route);
       return response.json();
     };
+    // The old avatar URL must still resolve outside the public document root.
+    const avatar = path.join(temp, 'uploads', 'avatars', 'fixture.png');
+    fs.writeFileSync(avatar, 'avatar-fixture');
+    const uploaded = await realFetch(base + '/uploads/avatars/fixture.png');
+    assert.equal(uploaded.status, 200);
+    assert.equal(await uploaded.text(), 'avatar-fixture');
+    assert.equal((await realFetch(base + '/src/models/db.js')).status, 404);
+    assert.ok(fs.existsSync(path.join(temp, 'data', 'ctmc.db')));
+    assert.ok(!fs.existsSync(path.join(temp, 'src', 'data')));
     const home = await realFetch(base + '/', { headers: { 'Accept-Encoding': 'gzip' } });
     assert.equal(home.headers.get('content-encoding'), 'gzip');
     const html = await home.text();
@@ -66,7 +73,7 @@ async function main() {
     const login = await (await realFetch(base + '/login.html')).text();
     const widget = login.match(/src="([^"]+altcha\/widget.js)"/)[1];
     assert.equal((await realFetch(base + widget)).status, 200);
-    const website = require(path.join(temp, 'models/website'));
+    const website = require(path.join(temp, 'src/models/website'));
     website.saveWebsiteContent({ ...website.defaults, downloadTitle: '</script><b>example</b>' });
     const downloads = await (await realFetch(base + '/downloads.html')).text();
     assert.ok(!downloads.includes('</script><b>example'));

@@ -4,7 +4,7 @@ import re
 from fontTools import subset
 from fontTools.ttLib import TTFont
 
-root = Path(__file__).resolve().parents[1]
+root = Path(__file__).resolve().parents[1] / 'public'
 vendor = root / 'vendor/fontawesome'
 css = (vendor/'css/all.min.css').read_text(encoding='utf8')
 used = {'fa-mobile-alt', 'fa-desktop'}

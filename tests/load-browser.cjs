@@ -107,7 +107,7 @@ const types = {
 };
 let gate;
 const app = require('express')();
-require('../middleware/assets').install(app);
+require('../src/middleware/assets').install(app);
 const origin = app.listen(0, '127.0.0.1');
 function load(u) {
   return new Promise((resolve, reject) =>
@@ -184,9 +184,9 @@ const server = http.createServer(async (req, r) => {
   } else if (
     /^\/(js|css|images|vendor|public)\//.test(u) &&
     !u.includes('..') &&
-    fs.existsSync(p.join(legacy || '.', u))
+    fs.existsSync(p.join(legacy || 'public', u))
   ) {
-    b = fs.readFileSync(p.join(legacy || '.', u));
+    b = fs.readFileSync(p.join(legacy || 'public', u));
   } else {
     r.writeHead(404);
     r.end();

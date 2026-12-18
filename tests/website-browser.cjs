@@ -1,6 +1,6 @@
 const fs=require('node:fs');const path=require('node:path');const os=require('node:os');const http=require('node:http');const {execFile}=require('node:child_process');const assert=require('node:assert/strict');
 (async()=>{
- const root=path.resolve(__dirname,'..');const browser='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
+ const root=path.resolve(__dirname, '..', 'public');const browser='C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
  if(!fs.existsSync(browser))throw Error('Microsoft Edge is required for this optional browser check');
  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'gcmc-website-ui-'));
  const admin=fs.readFileSync(path.join(root,'admin.html'),'utf8');const form=admin.slice(admin.indexOf('<div id="sub-website"'),admin.indexOf('<!-- SMTP 邮件配置 -->')).replace('style="display:none;"','');

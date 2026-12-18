@@ -4,7 +4,7 @@ const fs = require('fs'),
   M = require('module'),
   crypto = require('crypto');
 const temp = fs.mkdtempSync(p.join(os.tmpdir(), 'gcmc-perf-')),
-  f = p.join(temp, 'models/db.js'),
+  f = p.join(temp, 'src/models/db.js'),
   m = new M(f, module);
 m.filename = f;
 m.paths = M._nodeModulePaths(process.cwd());
@@ -14,7 +14,7 @@ m.require = (n) =>
     ? { sha256: (v) => crypto.createHash('sha256').update(v).digest('hex') }
     : req(n);
 process.env.ADMIN_PASSWORD = crypto.randomUUID();
-m._compile(fs.readFileSync(process.argv[2] || 'models/db.js', 'utf8'), f);
+m._compile(fs.readFileSync(process.argv[2] || 'src/models/db.js', 'utf8'), f);
 function bench(name, fn, n = 50) {
   for (let i = 0; i < 3; i++) fn();
   const a = [];

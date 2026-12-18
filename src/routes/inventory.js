@@ -9,10 +9,10 @@ const { authRequired } = require('../middleware/auth');
 const { gameStmts, inventoryStmts } = dbModule;
 
 // playerdata 存储目录
-const PLAYERDATA_DIR = path.join(__dirname, '..', 'data', 'playerdata');
+const PLAYERDATA_DIR = path.join(__dirname, '..', '..', 'data', 'playerdata');
 
 // 物品图标缓存目录
-const ITEM_ICON_DIR = path.join(__dirname, '..', 'images', 'mc-items');
+const ITEM_ICON_DIR = path.join(__dirname, '..', '..', 'public', 'images', 'mc-items');
 // 本地已有完整贴图，CDN 仅作回退
 const ITEM_ICON_CDN_SOURCES = [
     'https://mcitemgallery.com/images/1.21.10/',

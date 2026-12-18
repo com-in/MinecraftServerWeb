@@ -15,18 +15,19 @@ try {
     }
 } catch (e) { /* 忽略 .env 加载错误 */ }
 
-const { getDb } = require('./models/db');
-const { getWebsiteContent } = require('./models/website');
-const { xssSanitize, csrfProtect, csrfTokenHandler } = require('./middleware/security');
-const { challengeHandler: altchaChallengeHandler } = require('./middleware/altcha');
-const authRoutes = require('./routes/auth');
-const adminRoutes = require('./routes/admin');
-const gameRoutes = require('./routes/game');
-const uploadRoutes = require('./routes/upload');
-const inventoryRoutes = require('./routes/inventory');
-const communityRoutes = require('./routes/community');
+const { getDb } = require('./src/models/db');
+const { getWebsiteContent } = require('./src/models/website');
+const { xssSanitize, csrfProtect, csrfTokenHandler } = require('./src/middleware/security');
+const { challengeHandler: altchaChallengeHandler } = require('./src/middleware/altcha');
+const authRoutes = require('./src/routes/auth');
+const adminRoutes = require('./src/routes/admin');
+const gameRoutes = require('./src/routes/game');
+const uploadRoutes = require('./src/routes/upload');
+const inventoryRoutes = require('./src/routes/inventory');
+const communityRoutes = require('./src/routes/community');
 
 const app = express();
+const PUBLIC_DIR = path.join(__dirname, 'public');
 const PORT = process.env.PORT || 3000;
 
 // ===== 安全中间件 =====
@@ -52,7 +53,7 @@ app.use(helmet({
     crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
-require('./middleware/assets').install(app);
+require('./src/middleware/assets').install(app);
 
 // 全局速率限制（所有 API 路由）
 const apiLimiter = rateLimit({
@@ -75,7 +76,7 @@ const loginLimiter = rateLimit({
 
 // Body 解析
 app.post('/api/inventory/sync', (req,res,next) => {
-    if (!require('./middleware/game-key').verifyGameKey(req)) return res.sendStatus(403);
+    if (!require('./src/middleware/game-key').verifyGameKey(req)) return res.sendStatus(403);
     next();
 }, express.raw({type:'application/octet-stream',limit:'10mb'}), express.json({limit:'10mb'}));
 app.use(express.json({limit:'1mb'}));
@@ -95,7 +96,7 @@ app.use('/api', apiLimiter);
 app.use('/api', (req,res,next) => {res.set('Cache-Control','private, no-store');next();});
 app.get('/api/status', async (req,res) => {
     try {
-        const value = await require('./models/status').getStatus();
+        const value = await require('./src/models/status').getStatus();
         res.set('Cache-Control','public, max-age=2').json(value);
     } catch {
         res.status(502).json({error:'状态服务暂时不可用'});
@@ -146,21 +147,11 @@ app.use((req, res, next) => {
     next();
 });
 
-// 静态文件服务（禁用目录浏览）
-app.use(express.static(path.join(__dirname), {
-    dotfiles: 'deny',
-    setHeaders: setStaticCacheHeaders
-}));
-
-// 禁止直接访问敏感文件
-app.use((req, res, next) => {
-    const blocked = ['.env', 'package.json', 'package-lock.json', 'data/ctmc.db', 'data/backups'];
-    const reqPath = req.path.toLowerCase();
-    if (blocked.some(b => reqPath.includes(b))) {
-        return res.status(403).json({ error: '禁止访问' });
-    }
-    next();
-});
+// Keep user uploads and the old /public/images/items URLs separate from source files.
+const staticOptions = {dotfiles:'deny', index:false, redirect:false, setHeaders:setStaticCacheHeaders};
+app.use('/uploads/avatars', express.static(path.join(__dirname,'uploads','avatars'), staticOptions));
+app.use('/public/images/items', express.static(path.join(PUBLIC_DIR,'images','items'), staticOptions));
+app.use(express.static(PUBLIC_DIR, staticOptions));
 
 // API 路由 + 登录速率限制
 app.use('/api/auth/login', loginLimiter);
@@ -171,20 +162,10 @@ app.use('/api/upload', uploadRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use('/api/community', communityRoutes);
 
-// SPA fallback
-app.get('*', (req, res) => {
-    if (req.path.startsWith('/api/')) {
-        return res.status(404).json({ error: '接口不存在' });
-    }
-    const filePath = path.join(__dirname, req.path);
-    if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
-        setStaticCacheHeaders(res, filePath);
-        return res.sendFile(filePath);
-    }
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    res.sendFile(path.join(__dirname, 'index.html'));
+// Pages are served by the versioned asset middleware. Never fall back to the project root.
+app.use((req,res) => {
+    if (req.path.startsWith('/api/')) return res.status(404).json({error:'接口不存在'});
+    res.sendStatus(404);
 });
 
 // 全局错误处理
@@ -202,7 +183,7 @@ app.use((err, req, res, next) => {
 async function start() {
     await getDb();
     setInterval(() => {
-        try { require('./models/db').pruneExpired(); }
+        try { require('./src/models/db').pruneExpired(); }
         catch (error) { console.error('[maintenance]', error.message); }
     }, 15*60*1000).unref();
     app.listen(PORT, () => {

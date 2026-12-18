@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict');
-const catalog=require('../models/catalog');
+const catalog=require('../src/models/catalog');
 const originalFetch=global.fetch;
 let lastUrl;
 global.fetch=async(url,options)=>{

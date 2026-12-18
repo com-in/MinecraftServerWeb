@@ -13,7 +13,7 @@ const http = require('node:http');
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const settings = {smtp_provider:'api',smtp_api_url:`http://127.0.0.1:${server.address().port}`,smtp_api_token:'isolated-test-secret'};
-    const filename = require.resolve('../models/mailer');
+    const filename = require.resolve('../src/models/mailer');
     const mod = new Module(filename, module); mod.filename = filename; mod.paths = module.paths;
     const original = mod.require.bind(mod);
     mod.require = name => name === './db' ? { settingsStmts: {get:key=>settings[key],set:(key,value)=>settings[key]=value} } : original(name);
